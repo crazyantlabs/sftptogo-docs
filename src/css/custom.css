@@ -75,10 +75,12 @@ html[data-theme='dark'] {
 }
 
 /*
- * Algolia DocSearch: the search button and modal. Scoped to .DocSearch so it
- * outranks DocSearch's own html[data-theme=dark] block, which loads later.
+ * Algolia DocSearch: the search button, the modal and the /search page.
+ * Scoped below html so it outranks DocSearch's own html[data-theme=dark]
+ * block, which loads later.
  */
-html[data-theme='dark'] .DocSearch {
+html[data-theme='dark'] .DocSearch,
+html[data-theme='dark'].search-page-wrapper {
   --docsearch-primary-color: #818cf8;
   --docsearch-highlight-color: #818cf8;
   --docsearch-focus-color: #818cf8;
@@ -124,6 +126,16 @@ html[data-theme='dark'] .badge--primary {
   --ifm-badge-background-color: var(--ifm-color-primary-darker);
 }
 
+/* :where keeps Infima's hover border (primary) winning. */
+:where(html[data-theme='dark']) .pagination-nav__link {
+  border-color: #303030;
+}
+
+/* The /search page's query field sits on the page colour: a 3:1 edge. */
+html[data-theme='dark'].search-page-wrapper input[type='search']:not(:focus) {
+  border-color: var(--ifm-color-emphasis-300);
+}
+
 ul>li::marker {
   color: var(--ifm-color-emphasis-400);
 }
@@ -149,7 +161,7 @@ footer .footer__copyright {
 }
 
 html[data-theme='dark'] footer .footer__copyright {
-  color: var(--ifm-color-emphasis-400);
+  color: var(--ifm-color-content-secondary);
 }
 
 .navbar {
