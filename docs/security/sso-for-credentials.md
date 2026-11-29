@@ -43,7 +43,7 @@ Your organization's default credentials can't be linked. They are the only crede
    ![Organization settings with Security selected in the sidebar: Authentication methods with Single Sign-On (SSO) turned on and the status panel showing SSO for credentials is enabled, with Disable and Manage buttons](../../static/img/sso-credentials-settings-enabled.png)
 5. Click **Save authentication methods**.
 
-The status panel shows where the setup stands:
+The status panel shows the current state of your setup:
 
 | Status | Meaning | Buttons |
 | --- | --- | --- |
@@ -64,7 +64,7 @@ To let a person sign in with SSO, generate a one-time link for their credentials
 
    ![The credentials row menu with Set up SSO among Edit, Set password, Import SSH key and Deactivate](../../static/img/sso-credentials-menu-set-up.png)
 
-3. Optional: In **Expected email (optional)**, enter the person's email address at your identity provider. Only that identity can then use the link.
+3. Optional: In **Expected email (optional)**, enter the person's email address at your identity provider. Only an identity with that email address can then use the link. This field belongs to the link only: it isn't filled in from the email address associated with the credentials, and it isn't saved to them.
 
    ![The Set up SSO for these credentials dialog with an expected email and the Generate link button](../../static/img/sso-credentials-set-up-dialog.png)
 
@@ -83,7 +83,7 @@ The person opens the link and signs in with your identity provider. The web port
 
 Until the person uses the link, the credentials show **Single Sign-On (SSO), link not claimed** under **Authentication methods** in their details. After that, they show **Single Sign-On (SSO)**.
 
-To send a new link, select **Set up SSO** again. The new link replaces the earlier one, which stops working. If the earlier link had an expected email, enter it again.
+To send a new link, select **Set up SSO** again. The new link replaces the earlier one, which stops working. A new link doesn't keep the earlier link's expected email, and nothing has to match it: enter an expected email for the new link if you want one, or leave the field empty.
 
 To link the credentials to someone else after the link was used, remove SSO from them first, then set up SSO again.
 
@@ -106,7 +106,15 @@ If the link wasn't used yet, removing SSO makes it stop working, and the passwor
 
 ## Short-lived passwords {#short-lived-passwords}
 
-SFTP and FTPS clients can't sign in with SSO. Instead, a person signed in to the web portal with SSO generates a short-lived password and uses it, with the credentials' username, in their SFTP or FTPS client. [Generating a short-lived password](../how-to-connect/connect-web-portal.md#short-lived-passwords) walks through it.
+SFTP and FTPS clients can't sign in with SSO. Instead, a person signed in to the web portal with SSO generates a short-lived password and uses it in their SFTP or FTPS client, with the credentials' username and your server address. [Generating a short-lived password](../how-to-connect/connect-web-portal.md#short-lived-passwords) walks through it.
+
+The web portal shows only the password. Give the person the credentials' **Username** and **Host**: you find both on the credentials' panel in the dashboard, in your organization's **Credentials** tab.
+
+Linked credentials connect over SFTP and FTPS in these ways:
+
+- with a short-lived password, over SFTP and FTPS;
+- with an SSH key, over SFTP, if an admin added one to the credentials in the dashboard. People can't add SSH keys in the web portal. SSO doesn't manage these keys: a key works while **SSH public key** sign-in is turned on, and under [SSO only](#sso-only) it keeps working until you remove SSO from the credentials or delete the key;
+- with the credentials' own password, while **Password** sign-in is turned on.
 
 A short-lived password:
 
@@ -134,7 +142,7 @@ Lowering a limit doesn't change passwords already issued: they keep working unti
 
 ### Linking adds a way to sign in
 
-Linking credentials doesn't take anything away. Linked credentials keep their own password and SSH keys, and can use every method your organization allows in [Authentication methods](../getting-started/organization-settings.md#authentication-methods). For example, while **Password** is turned on, a linked person can sign in to the web portal with SSO or with the password.
+Linking adds SSO as a way to sign in and removes nothing. Linked credentials keep their own password and SSH keys, and can use every method your organization allows in [Authentication methods](../getting-started/organization-settings.md#authentication-methods). For example, while **Password** is turned on, a linked person can sign in to the web portal with SSO or with the password.
 
 ### SSO only {#sso-only}
 
@@ -186,29 +194,17 @@ You can't disable SSO for credentials while it is your organization's only sign-
 
 When a person who uses linked credentials leaves, disable or delete them at your identity provider, then [remove SSO from their credentials](#removing-sso). Disabling the person at your identity provider stops new SSO sign-ins only: their short-lived passwords, and a web portal tab they have open, keep working until you remove SSO from the credentials. Removing SSO revokes their short-lived passwords at once.
 
-If nobody else uses the credentials, you can deactivate them instead: on the credentials row, open the **...** menu and select **Deactivate**. Deactivated credentials can't sign in to the web portal or connect over SFTP and FTPS. They stay linked to the person's identity, so if you might reactivate them later, remove SSO from them first.
+If nobody else uses the credentials, you can deactivate them instead: on the credentials row, open the **...** menu and select **Deactivate**. Deactivated credentials can't sign in to the web portal or connect over SFTP and FTPS, and a web portal tab that is open ends at its next action. They stay linked to the person's identity, so if you might reactivate them later, remove SSO from them first.
 
-If the credentials stay active, also check these:
+If the credentials stay active, also do the following:
 
 - **Their password.** Linked credentials keep their own password. If **Password** sign-in is turned on, give the credentials a new password, so the person can't sign in with the old one: on the credentials row, open the **...** menu and select **Set password**.
-- **SSH keys.** Delete the SSH keys the person added to the credentials. If **SSH public key** sign-in is turned on, they keep working over SFTP after you remove SSO. Under [SSO only](#sso-only), they keep working until you remove SSO from the credentials or delete the key. Disabling the person at your identity provider doesn't stop a key.
+- **SSH keys.** If an admin added SSH keys to the credentials, delete them. If **SSH public key** sign-in is turned on, they keep working over SFTP after you remove SSO. Under [SSO only](#sso-only), they keep working until you remove SSO from the credentials or delete the key. Disabling the person at your identity provider doesn't stop a key.
 
-Either way, check **share links**. Share links the person created keep working: turning SSO off and removing SSO from the credentials don't end them. Delete them from your organization's **Share links** tab. Refer to [Sharing files and folders](../getting-started/sharing-files-and-folders.md).
+SFTP To Go checks access when an SFTP or FTPS client connects. Removing SSO, deactivating or deleting the credentials, and revoking a short-lived password stop new connections, but none of them closes an SFTP or FTPS connection that is already open.
+
+In both cases, check **share links**. Share links the person created keep working: turning SSO off and removing SSO from the credentials don't end them. Delete them from your organization's **Share links** tab. Refer to [Sharing files and folders](../getting-started/sharing-files-and-folders.md).
 
 ## Audit log events {#audit-log-events}
 
-SSO for credentials adds these events to your [audit logs](audit-logs.md#event-types):
-
-| Event | Recorded when |
-| --- | --- |
-| `user.login` with `Method` `sso` | A person signs in to the web portal with SSO. |
-| `credentials-sso.setup` | An owner starts or updates the identity provider setup. |
-| `credentials-sso.disabled` | An owner disables SSO for credentials. |
-| `user.sso.added` | An owner generates a link with **Set up SSO**. The link itself is never recorded. |
-| `user.sso.removed` | An owner removes SSO from credentials. |
-| `user.issued-password-created` | A person generates a short-lived password. |
-| `user.issued-password-revoked` | A person revokes a short-lived password, or a new one replaces the oldest at your limit. |
-
-Short-lived passwords that end because you remove SSO from credentials, delete credentials or turn SSO off aren't recorded one by one: the owner's action is the event. `user.sso.removed` lists the short-lived passwords it ended, and `credentials-sso.disabled` counts the credentials unlinked and the short-lived passwords ended. Passwords that expire aren't recorded either: each one's expiry is in its `user.issued-password-created` event.
-
-The password itself is never recorded.
+Signing in with SSO, setting up and removing SSO, and generating and revoking short-lived passwords are recorded in your audit logs. Refer to [Audit logs](audit-logs.md#event-types) for the event types.

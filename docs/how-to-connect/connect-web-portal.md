@@ -49,13 +49,15 @@ If the page says "This identity is not linked to any credentials. Ask an adminis
 
 ## Short-lived passwords
 
-SFTP and FTPS clients can't sign in with SSO. When you sign in to the web portal with SSO, generate a short-lived password there and use it in your SFTP or FTPS client, with your username. A short-lived password doesn't work for signing in to the web portal.
+SFTP and FTPS clients can't sign in with SSO. When you sign in to the web portal with SSO, generate a short-lived password there and use it in your SFTP or FTPS client, with your username and your organization's server address. A short-lived password doesn't work for signing in to the web portal.
+
+The web portal shows only the password. Your administrator gives you your username and the server address (the **Host** shown for your credentials in the SFTP To Go dashboard).
 
 1. In the web portal, click your avatar at the top-right corner of the screen and click **Settings**.
 2. In **Security**, under **Short-lived passwords**, click **Generate password**.
 3. Optional: In **Name (optional)**, enter a name that tells you where you use it, such as *Laptop*.
 4. Click **Generate**.
-5. Click **Copy** and paste the password into your SFTP or FTPS client. The password is shown once: "Copy this password now. For your security it is not shown again." Then click **Done**.
+5. Click **Copy** and paste the password into your SFTP or FTPS client, with your username and the server address. The password is shown once: "Copy this password now. For your security it is not shown again." Then click **Done**.
 
    ![A generated short-lived password named Office desktop, with an example value, a Copy button and its expiry](../../static/img/sso-credentials-password-shown-once.png)
 
@@ -65,7 +67,7 @@ Your short-lived passwords are listed under **Short-lived passwords**, with thei
 
 Your organization sets how long they last and how many you can have active at once. When you are at the limit, a new password replaces your oldest one.
 
-To stop a password before it expires, click **Revoke** next to it, then **Revoke**. Any client using that password stops connecting.
+To stop a password before it expires, click **Revoke** next to it, then **Revoke**. Clients can no longer connect with it. A connection that is already open isn't closed.
 
 When a password expires, sign in to the web portal with SSO and generate a new one. **Short-lived passwords** appears only when you sign in with SSO.
 
