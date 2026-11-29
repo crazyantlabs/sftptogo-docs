@@ -99,7 +99,7 @@ After you remove SSO:
 
 - the person's identity no longer signs in to these credentials;
 - the credentials keep their own password. If your organization allows **Password** sign-in, it still works;
-- the credentials' short-lived passwords can no longer be used to connect, at once ([open connections](#open-connections) aren't closed);
+- the credentials' short-lived passwords can no longer be used to connect from that moment ([open connections](#open-connections) aren't closed);
 - a web portal tab the person has open ends at its next action, on a page that says the session has expired.
 
 If the link wasn't used yet, removing SSO makes it stop working, and the password is unchanged.
@@ -205,7 +205,7 @@ In both cases, check **share links**. Share links the person created keep workin
 
 ### Connections already open {#open-connections}
 
-SFTP To Go checks access when an SFTP or FTPS client connects. Removing SSO, disabling SSO for credentials or turning off the **Single Sign-On (SSO)** method, revoking a short-lived password, setting a new password, and deactivating or deleting the credentials all stop new connections, but none of them closes an SFTP or FTPS connection that is already open.
+SFTP To Go checks access when an SFTP or FTPS client connects. Removing SSO, disabling SSO for credentials or turning off the **Single Sign-On (SSO)** method, revoking a short-lived password, setting a new password, deleting an SSH key, and deactivating or deleting the credentials all stop new connections, but none of them closes an SFTP or FTPS connection that is already open.
 
 ## Audit log events {#audit-log-events}
 
