@@ -8,7 +8,7 @@ info:
 
     ## What this API doesn't do
 
-    **It doesn't transfer files.** Files move over SFTP, FTPS or the S3-compatible endpoint, using the credentials you create here. There is no upload or download operation in this reference: that is by design, not an omission.
+    For file movement itself, use SFTP, FTPS, or Amazon S3 libraries. The REST API manages the surrounding configuration, access, event, sharing, and audit functions. There is no upload or download operation in this reference: that is by design, not an omission.
 
     ## Base URL and organization scope
 
