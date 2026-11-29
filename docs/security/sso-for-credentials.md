@@ -40,7 +40,7 @@ Your organization's default credentials can't be linked. They are the only crede
 3. Click **Set up**. The identity provider setup wizard opens in a new browser tab. Follow its steps to connect your identity provider.
 4. When the wizard is done, return to the settings. The status panel shows "SSO for credentials is **enabled**". If it still shows **in progress**, reload the page.
 
-   ![Authentication methods with Single Sign-On (SSO) turned on and the status panel showing SSO for credentials is enabled, with Disable and Manage buttons](../../static/img/sso-credentials-settings-enabled.png)
+   ![Organization settings with Security selected in the sidebar: Authentication methods with Single Sign-On (SSO) turned on and the status panel showing SSO for credentials is enabled, with Disable and Manage buttons](../../static/img/sso-credentials-settings-enabled.png)
 5. Click **Save authentication methods**.
 
 The status panel shows where the setup stands:
