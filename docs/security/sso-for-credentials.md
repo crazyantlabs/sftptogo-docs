@@ -99,7 +99,7 @@ After you remove SSO:
 
 - the person's identity no longer signs in to these credentials;
 - the credentials keep their own password. If your organization allows **Password** sign-in, it still works;
-- the credentials' short-lived passwords stop working at once;
+- the credentials' short-lived passwords can no longer be used to connect, at once ([open connections](#open-connections) aren't closed);
 - a web portal tab the person has open ends at its next action, on a page that says the session has expired.
 
 If the link wasn't used yet, removing SSO makes it stop working, and the password is unchanged.
@@ -181,14 +181,14 @@ Disabling SSO for credentials:
 
 - turns off **Single Sign-On (SSO)** in your authentication methods;
 - ends every web portal session signed in with SSO at once;
-- revokes every short-lived password at once;
+- revokes every short-lived password at once ([open connections](#open-connections) aren't closed);
 - removes the SSO link from every set of credentials, including links not used yet.
 
 Other sign-in methods keep working, and credentials keep their own passwords. If you set SSO up again later, each set of credentials needs a new link through **Set up SSO**.
 
 You can't disable SSO for credentials while it is your organization's only sign-in method, because nobody could sign in afterwards. Turn on another authentication method and save it first.
 
-**Turning off the Single Sign-On (SSO) method** keeps your identity provider connected and the credentials linked. Turn off **Single Sign-On (SSO)** in **Authentication methods** and click **Save authentication methods**. SSO sign-in to the web portal stops, open SSO sessions end at their next action, and every short-lived password is revoked at once. When you turn the method on again, linked credentials sign in with SSO again, without new links.
+**Turning off the Single Sign-On (SSO) method** keeps your identity provider connected and the credentials linked. Turn off **Single Sign-On (SSO)** in **Authentication methods** and click **Save authentication methods**. SSO sign-in to the web portal stops, open SSO sessions end at their next action, and every short-lived password is revoked at once ([open connections](#open-connections) aren't closed). When you turn the method on again, linked credentials sign in with SSO again, without new links.
 
 ## When someone leaves {#when-someone-leaves}
 
@@ -201,9 +201,11 @@ If the credentials stay active, also do the following:
 - **Their password.** Linked credentials keep their own password. If **Password** sign-in is turned on, give the credentials a new password, so the person can't sign in with the old one: on the credentials row, open the **...** menu and select **Set password**.
 - **SSH keys.** If an admin added SSH keys to the credentials, delete them. If **SSH public key** sign-in is turned on, they keep working over SFTP after you remove SSO. Under [SSO only](#sso-only), they keep working until you remove SSO from the credentials or delete the key. Disabling the person at your identity provider doesn't stop a key.
 
-SFTP To Go checks access when an SFTP or FTPS client connects. Removing SSO, deactivating or deleting the credentials, and revoking a short-lived password stop new connections, but none of them closes an SFTP or FTPS connection that is already open.
-
 In both cases, check **share links**. Share links the person created keep working: turning SSO off and removing SSO from the credentials don't end them. Delete them from your organization's **Share links** tab. Refer to [Sharing files and folders](../getting-started/sharing-files-and-folders.md).
+
+### Connections already open {#open-connections}
+
+SFTP To Go checks access when an SFTP or FTPS client connects. Removing SSO, disabling SSO for credentials or turning off the **Single Sign-On (SSO)** method, revoking a short-lived password, setting a new password, and deactivating or deleting the credentials all stop new connections, but none of them closes an SFTP or FTPS connection that is already open.
 
 ## Audit log events {#audit-log-events}
 
