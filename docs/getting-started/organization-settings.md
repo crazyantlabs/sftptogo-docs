@@ -25,7 +25,7 @@ The sections, in the order the sidebar lists them:
 |---|---|
 | [General](#general) | Your organization's name and ID |
 | [Team](#access---team-management) | Team members and single sign-on (SSO) |
-| [Security](#security) | Authentication methods, multi-factor authentication, password policy and sharing policy |
+| [Security](#security) | Authentication methods (including SSO for credentials), short-lived passwords, multi-factor authentication, password policy and sharing policy |
 | [Data protection](#data-protection) | Malware protection |
 | [Audit logs](#audit-logs) | Viewing, exporting and streaming audit logs |
 | [Network](#network) | Domains and inbound rules |
@@ -101,7 +101,7 @@ Using SSO is only available with certain plans. Read more about our different pl
 
 ## Security {#security}
 
-The **Security** section holds the settings that control how credentials sign in and share files: authentication methods, multi-factor authentication, the password policy and the sharing policy.
+The **Security** section holds the settings that control how credentials sign in and share files: authentication methods (including SSO for credentials), short-lived passwords, multi-factor authentication, the password policy and the sharing policy.
 
 ### Authentication Methods
 
@@ -115,6 +115,18 @@ SFTP To Go allows several authentication methods, which are ways to identify the
 
 * Single Sign-On (SSO) - identification through your organization's identity provider when signing in to the web portal. Over SFTP and FTPS, people who sign in with SSO can use short-lived passwords they generate in the web portal. Refer to [Single sign-on (SSO) for credentials](../security/sso-for-credentials.md).
 
+
+### Single sign-on for credentials {#single-sign-on-for-credentials}
+
+Let the people who use your credentials sign in to the web portal with your organization's identity provider, and connect SFTP and FTPS clients with short-lived passwords. This is separate from [team SSO](#sso), which controls sign-in to the SFTP To Go dashboard. To set it up, turn on **Single Sign-On (SSO)** in **Authentication methods** and click **Set up**. Refer to [Single sign-on (SSO) for credentials](../security/sso-for-credentials.md).
+
+:::info
+SSO for credentials is only available with certain plans. Read more about our different plans [here](https://sftptogo.com/pricing)
+:::
+
+### Short-lived passwords
+
+Set how many short-lived passwords each set of credentials can have active at once, and how long each one lasts. This block follows **Authentication methods** in **Security**, on plans with SSO for credentials. Refer to [Setting the limits](../security/sso-for-credentials.md#short-lived-password-limits).
 
 ### Multi-factor Authentication
 
@@ -135,18 +147,6 @@ A sign-in to the web portal with [single sign-on (SSO)](../security/sso-for-cred
 ### Password policy
 
 Set your organization's password policy for credentials. This will not change existing passwords, but changes to passwords (either ones generated automatically or manually) must adhere to the organization's current password policy.
-
-### Single sign-on for credentials {#single-sign-on-for-credentials}
-
-Let the people who use your credentials sign in to the web portal with your organization's identity provider, and connect SFTP and FTPS clients with short-lived passwords. This is separate from [team SSO](#sso), which controls sign-in to the SFTP To Go dashboard. To set it up, turn on **Single Sign-On (SSO)** in **Authentication methods** and click **Set up**. Refer to [Single sign-on (SSO) for credentials](../security/sso-for-credentials.md).
-
-:::info
-SSO for credentials is only available with certain plans. Read more about our different plans [here](https://sftptogo.com/pricing)
-:::
-
-### Short-lived passwords
-
-Set how many short-lived passwords each set of credentials can have active at once, and how long each one lasts. This section appears on plans with SSO for credentials. Refer to [Setting the limits](../security/sso-for-credentials.md#short-lived-password-limits).
 
 ### Sharing policy
 

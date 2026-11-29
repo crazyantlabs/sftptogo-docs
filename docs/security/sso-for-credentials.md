@@ -18,7 +18,7 @@ SSO for credentials is only available with certain plans. Read more about our di
 - Only an organization owner can set up SSO for credentials, link credentials and turn SSO off.
 - SSO for credentials is available to organizations that subscribe to SFTP To Go directly. It isn't available to organizations subscribed through a marketplace add-on, such as the Heroku add-on.
 - On a plan without SSO for credentials, the **Single Sign-On (SSO)** authentication method is shown turned off and locked, with an upgrade prompt.
-- The identity provider connection for credentials is separate from the one [team SSO](../getting-started/organization-settings.md#sso) uses. You set it up on its own, even if you already use team SSO.
+- The identity provider connection for credentials is separate from the one [team SSO](../getting-started/organization-settings.md#sso) uses. You set it up on its own, even if you already use team SSO. In the setup wizard and at your identity provider, this connection is named "SSO for credentials", and the team one "SSO".
 
 :::note
 Each set of credentials links to one identity at your identity provider, and an identity links to one set of credentials. If a person uses several sets of credentials, they need a different identity at your identity provider for each set.
@@ -35,7 +35,7 @@ Your organization's default credentials can't be linked. They are the only crede
 
 ## Setting up SSO for credentials {#setting-up}
 
-1. Open your organization's **Settings** tab and go to **Security**. In **Authentication methods**, click **Expand**.
+1. Click **Settings** in the dashboard menu, then select **Security** in the **Organization settings** sidebar. **Authentication methods** is the first block. You can also type `sso` in the sidebar's **Search** box.
 2. Turn on **Single Sign-On (SSO)**. A status panel appears under it: "SSO for credentials is **not configured**".
 3. Click **Set up**. The identity provider setup wizard opens in a new browser tab. Follow its steps to connect your identity provider.
 4. When the wizard is done, return to the settings. The status panel shows "SSO for credentials is **enabled**". If it still shows **in progress**, reload the page.
@@ -119,7 +119,7 @@ Only a web portal session signed in with SSO can generate short-lived passwords.
 
 ### Setting the limits {#short-lived-password-limits}
 
-1. Open your organization's **Settings** tab and go to **Security**. In **Short-lived passwords**, click **Expand**.
+1. Click **Settings** in the dashboard menu, then select **Security** in the **Organization settings** sidebar. **Short-lived passwords** comes right after **Authentication methods**.
 2. In **Active passwords per credential**, enter how many short-lived passwords each set of credentials can have active at once, from 1 to 5. The default is 5.
 3. In **Lifetime**, enter how long each new password lasts, and choose a unit (days, hours, minutes or seconds). It can be from 1 minute to 7 days. The default is 1 hour.
 4. Click **Save short-lived password limits**.
@@ -163,7 +163,7 @@ There are two ways to turn SSO off.
 
 **Disable SSO for credentials** disconnects your identity provider:
 
-1. Open your organization's **Settings** tab and go to **Security**. In **Authentication methods**, click **Expand**.
+1. Click **Settings** in the dashboard menu, then select **Security** in the **Organization settings** sidebar. **Authentication methods** is the first block. You can also type `sso` in the sidebar's **Search** box.
 2. In the SSO status panel, click **Disable**.
 3. Click **Yes, disable SSO**.
 
