@@ -18,7 +18,7 @@ SSO for credentials is only available with certain plans. Read more about our di
 - Only an organization owner can set up SSO for credentials, link credentials and turn SSO off.
 - SSO for credentials is available to organizations that subscribe to SFTP To Go directly. It isn't available to organizations subscribed through a marketplace add-on, such as the Heroku add-on.
 - On a plan without SSO for credentials, the **Single Sign-On (SSO)** authentication method is shown turned off and locked, with an upgrade prompt.
-- The identity provider connection for credentials is separate from the one [team SSO](../getting-started/organization-settings.md#sso) uses. You set it up on its own, even if you already use team SSO. In the setup wizard and at your identity provider, this connection is named "SSO for credentials", and the team one "SSO".
+- The identity provider connection for credentials is separate from the one [team SSO](../getting-started/organization-settings.md#sso) uses. You set it up on its own, even if you already use team SSO. SFTP To Go names this connection "SSO for credentials", and the team one "SSO", so you can tell them apart in the setup wizard.
 
 :::note
 Each set of credentials links to one identity at your identity provider, and an identity links to one set of credentials. If a person uses several sets of credentials, they need a different identity at your identity provider for each set.
