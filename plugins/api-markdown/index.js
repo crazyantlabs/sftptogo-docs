@@ -20,6 +20,7 @@ const {
   resourceNames,
   errorIds,
   errorIdsTable,
+  deprecationNotice,
 } = require('../../scripts/api-reference');
 
 // Writes a Markdown copy of every API reference page next to it in the build,
@@ -169,6 +170,7 @@ function jsonBlock(value) {
 
 function operationMarkdown({ operation, method, route, server, pageUrl, link }) {
   const lines = [`# ${operation.summary}`, '', `\`${method.toUpperCase()} ${server}${route}\``, ''];
+  if (operation.deprecated) lines.push(`> ${deprecationNotice(operation)}`, '');
   if (operation.description) lines.push(operation.description.trim(), '');
   const xPlan = operation['x-plan'];
   if (xPlan !== undefined && xPlan !== null) {
@@ -310,12 +312,14 @@ module.exports = function apiMarkdown(context) {
       // Operations, and the tag pages that list them.
       const byTag = new Map();
       const operationSlugs = [];
+      const deprecatedSlugs = [];
       for (const [route, item] of Object.entries(spec.paths || {})) {
         for (const method of METHODS) {
           if (!item[method]) continue;
           const operation = resolve({ ...item[method], parameters: [...(item.parameters || []), ...(item[method].parameters || [])] });
           const slug = kebabCase(operation.operationId || operation.summary);
           operationSlugs.push(slug);
+          if (operation.deprecated) deprecatedSlugs.push(slug);
           pages.set(slug, operationMarkdown({ operation, method, route, server, pageUrl: pageUrl(slug), link }));
           for (const tag of operation.tags || []) {
             if (!byTag.has(tag)) byTag.set(tag, []);
@@ -379,6 +383,12 @@ module.exports = function apiMarkdown(context) {
             `api-markdown: the Resources list in ${where} (${names.join(', ') || 'none'}) doesn't match the spec's tags with operations (${expectedResources.join(', ')}). Run yarn gen-api-docs.`,
           );
         }
+      }
+
+      // A deprecated operation's copy must say so, as its page does.
+      const unmarked = deprecatedSlugs.filter((slug) => !pages.get(slug).includes('> **Deprecated.**'));
+      if (unmarked.length) {
+        throw new Error(`api-markdown: deprecated operations whose Markdown copy doesn't say so: ${unmarked.join(', ')}.`);
       }
 
       // The Errors copy's table must list exactly the spec's error ids.

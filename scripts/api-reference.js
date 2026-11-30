@@ -112,6 +112,17 @@ function resourceNames(markdown) {
   return [...section.matchAll(/^- \[([^\]]+)\]/gm)].map((match) => match[1]);
 }
 
+// What a deprecated operation's notice says when the spec gives no
+// x-deprecated-description: the same words the generator's page notice uses
+// (docusaurus-plugin-openapi-docs, createDeprecationNotice).
+const DEPRECATION_NOTICE =
+  'This endpoint has been deprecated and may be replaced or removed in future versions of the API.';
+
+function deprecationNotice(operation) {
+  const text = (operation['x-deprecated-description'] || '').trim().replace(/\s*\n\s*/g, ' ');
+  return `**Deprecated.** ${text || DEPRECATION_NOTICE}`;
+}
+
 // A list operation is one that takes a paging cursor.
 function isPaged(parameters) {
   return (parameters || []).some((p) => p && p.in === 'query' && (p.name === 'after' || p.name === 'before'));
@@ -149,6 +160,7 @@ module.exports = {
   siblingLink,
   markdownCopyPath,
   isPaged,
+  deprecationNotice,
   documentedTags,
   firstSentence,
   resourcesSection,
