@@ -74,7 +74,7 @@ To let a person sign in with SSO, generate a one-time link for their credentials
 4. Click **Generate link**.
 5. In **Share this one-time SSO link**, use the copy button next to the link, and send the link to the person. Then click **Done**.
 
-   ![The Share this one-time SSO link dialog showing an example link with a Copy button](../../static/img/sso-credentials-link-dialog.png)
+   ![The Share this one-time SSO link dialog showing an example link in a field with a copy button](../../static/img/sso-credentials-link-dialog.png)
 
 The link:
 
@@ -221,6 +221,8 @@ These stay until an owner removes them: each set of credentials' SSO link, and y
 
 - **Remove SSO** from credentials: on the credentials row, open the **...** menu and select **Remove SSO**.
 - **Disable** the connection: click **Settings** in the dashboard menu, then select **Security** in the **Organization settings** sidebar. In **Authentication methods**, a note under **Single Sign-On (SSO)** says that a connection is still set up, with a **Disable** button. [Disabling SSO for credentials](#turning-sso-off) works as on any plan. It removes every set of credentials' SSO link at once, so you don't need to remove SSO from each one first.
+
+  ![Authentication methods on a plan without SSO for credentials: the Single Sign-On (SSO) method turned off with an upgrade prompt, and a note that an identity provider connection is still set up, with a Disable button](../../static/img/sso-credentials-after-downgrade.png)
 
 If no other sign-in method is turned on, your credentials have no way to sign in on such a plan. The note then says "No other sign-in method is turned on: turn one on above and save, then disable."
 
