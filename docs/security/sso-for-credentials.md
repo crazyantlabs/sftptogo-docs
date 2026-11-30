@@ -227,4 +227,4 @@ SFTP To Go checks access when an SFTP or FTPS client connects. Removing SSO, dis
 
 ## Audit log events {#audit-log-events}
 
-Setting up and removing SSO, linking credentials, signing in with SSO or with a short-lived password, and generating and revoking short-lived passwords are recorded in your audit logs. Refer to [Audit logs](audit-logs.md#event-types) for the event types.
+Setting up and removing SSO, linking credentials, signing in with SSO, and generating and revoking short-lived passwords are recorded in your audit logs. Refer to [Audit logs](audit-logs.md#event-types) for the event types.
