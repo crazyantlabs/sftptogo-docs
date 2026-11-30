@@ -54,6 +54,8 @@ If your organization's web portal uses a [custom domain](../how-to-customize-my-
 
 If the page says "This identity is not linked to any credentials. Ask an administrator to set up SSO for your credentials.", you signed in with an identity that isn't linked yet. Use the SSO link your administrator sent you, or ask for one.
 
+If the sign-in page doesn't offer **Single sign-on**, your organization can't use SSO for credentials right now: ask your administrator how to sign in. If it shows only "Sign-in is not available on this page right now. Ask your administrator how to sign in.", no way of signing in is available there.
+
 A sign-in, or a one-time link, can be refused for the email address you use at your identity provider. The page then says so: ask your administrator for help. A link refused this way isn't used up, and still works afterwards.
 
 ## Short-lived passwords

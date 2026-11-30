@@ -138,7 +138,7 @@ Short-lived passwords are allowed by default. To prevent them:
 
 Turning short-lived passwords off:
 
-- stops every short-lived password at once: SFTP and FTPS clients using one are refused when they connect, and [connections already open](#open-connections) aren't closed;
+- stops every short-lived password at once: new SFTP and FTPS connections with one are refused, and [connections already open](#open-connections) aren't affected;
 - stops credentials from generating new ones until you allow them again. Allowing them again brings none of the old ones back.
 
 If **Password** sign-in is off in your authentication methods, linked credentials then lose FTPS, and can connect over SFTP only with an SSH key. The confirmation says so.
@@ -212,7 +212,7 @@ You can't disable SSO for credentials while it is your organization's only sign-
 
 When your organization moves to a plan without SSO for credentials, these stop by themselves:
 
-- signing in to the web portal with SSO;
+- signing in to the web portal with SSO: the web portal no longer offers **Single sign-on**;
 - open web portal sessions signed in with SSO, at their next action;
 - short-lived passwords;
 - under [SSO only](#sso-only), the SSH keys of linked credentials.
@@ -224,9 +224,9 @@ These stay until an owner removes them: each set of credentials' SSO link, and y
 
   ![Authentication methods on a plan without SSO for credentials: the Single Sign-On (SSO) method turned off with an upgrade prompt, and a note that an identity provider connection is still set up, with a Disable button](../../static/img/sso-credentials-after-downgrade.png)
 
-If no other sign-in method is turned on, your credentials have no way to sign in on such a plan. The note then says "No other sign-in method is turned on: turn one on above and save, then disable."
+If no other sign-in method is turned on, your credentials have no way to sign in on such a plan. The web portal's sign-in page then shows only "Sign-in is not available on this page right now. Ask your administrator how to sign in.", and the note in **Authentication methods** says "No other sign-in method is turned on: turn one on above and save, then disable."
 
-If your plan includes SSO for credentials again, nothing obtained through SSO before works again: earlier SSO sessions and short-lived passwords stay ended. Credentials that are still linked sign in with SSO again without new links, as long as **Single Sign-On (SSO)** is still turned on in **Authentication methods**. Saving your authentication methods on a plan without the feature turns it off: then turn it on again first. What you removed stays removed.
+If your plan includes SSO for credentials again, nothing obtained through SSO before works again: earlier SSO sessions and short-lived passwords stay ended. The web portal offers **Single sign-on** again, and credentials that are still linked sign in with SSO without new links, as long as **Single Sign-On (SSO)** is still turned on in **Authentication methods**. Saving your authentication methods on a plan without the feature turns it off: then turn it on again first. What you removed stays removed.
 
 ## When someone leaves {#when-someone-leaves}
 
