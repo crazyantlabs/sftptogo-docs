@@ -18,6 +18,8 @@ const {
   documentedTags,
   resourcesSection,
   resourceNames,
+  errorIds,
+  errorIdsTable,
 } = require('../../scripts/api-reference');
 
 // Writes a Markdown copy of every API reference page next to it in the build,
@@ -219,7 +221,9 @@ function operationMarkdown({ operation, method, route, server, pageUrl, link }) 
 
 // A hand-written page as plain Markdown: front matter, imports and the tab
 // components go; links to other API pages point at their .md copies.
-function handWrittenMarkdown(source, pageUrl, link) {
+// `partials` maps a component a page renders on its own line (`<ErrorIds />`)
+// to the Markdown it stands for.
+function handWrittenMarkdown(source, pageUrl, link, partials = {}) {
   const frontMatter = source.match(/^---\n([\s\S]*?)\n---\n/);
   const title = frontMatter ? (frontMatter[1].match(/^title:\s*(.+)$/m) || [])[1] : null;
   const body = frontMatter ? source.slice(frontMatter[0].length) : source;
@@ -231,6 +235,7 @@ function handWrittenMarkdown(source, pageUrl, link) {
       if (part.startsWith('```')) return part.replace(/^```(\w+)[^\n]*/, '```$1');
       return part
         .replace(/^import .*$\n?/gm, '')
+        .replace(/^<([A-Z]\w*)\s*\/>[ \t]*$/gm, (line, name) => (name in partials ? partials[name] : line))
         .replace(/^<\/?Tabs[^>]*>\s*$\n?/gm, '')
         .replace(/^<TabItem[^>]*label="([^"]+)"[^>]*>\s*$/gm, '**$1**\n')
         .replace(/^<\/TabItem>\s*$\n?/gm, '')
@@ -339,8 +344,9 @@ module.exports = function apiMarkdown(context) {
 
       // Hand-written pages.
       const dir = path.join(siteDir, API_DIR);
+      const partials = { ErrorIds: errorIdsTable(spec) };
       for (const [slug, file] of Object.entries(HAND_WRITTEN_FILES)) {
-        pages.set(slug, handWrittenMarkdown(fs.readFileSync(path.join(dir, file), 'utf8'), pageUrl(slug), link));
+        pages.set(slug, handWrittenMarkdown(fs.readFileSync(path.join(dir, file), 'utf8'), pageUrl(slug), link, partials));
       }
 
       // Every copy must sit next to a page the site built, and no API page may
@@ -371,6 +377,14 @@ module.exports = function apiMarkdown(context) {
             `api-markdown: the Resources list in ${where} (${names.join(', ') || 'none'}) doesn't match the spec's tags with operations (${expectedResources.join(', ')}). Run yarn gen-api-docs.`,
           );
         }
+      }
+
+      // The Errors copy's table must list exactly the spec's error ids.
+      const errorsCopy = pages.get('errors') || '';
+      const listedIds = [...errorsCopy.matchAll(/^\| `([a-z_]+)` \| `\d{3}` \|/gm)].map((match) => match[1]);
+      const specIds = errorIds(spec).map((error) => error.id);
+      if (JSON.stringify(listedIds) !== JSON.stringify(specIds)) {
+        throw new Error(`api-markdown: the Errors copy lists error ids ${listedIds.join(', ') || 'none'}, but the spec has ${specIds.join(', ')}.`);
       }
 
       // Each operation's copy must name every field its page shows.

@@ -26,7 +26,7 @@ const PRICING_URL = 'https://sftptogo.com/pricing';
 // The hand-written pages in API_DIR, by slug.
 const HAND_WRITTEN_FILES = {
   authentication: 'authentication.mdx',
-  errors: 'errors.md',
+  errors: 'errors.mdx',
   pagination: 'pagination.mdx',
 };
 
@@ -81,6 +81,29 @@ function resourcesSection(tags, tagLink, escape = (text) => text) {
   ].join('\n');
 }
 
+// The Errors page's table of error ids, from the spec's Error schema: each id
+// in its enum, with its x-enumDescriptions text. The status comes from the
+// description's "Returned with `NNN`." sentence, which moves to its column.
+const ERROR_IDS_PARTIAL = '_error-ids.md';
+
+function errorIds(spec) {
+  const id = (((spec.components || {}).schemas || {}).Error || {}).properties?.id || {};
+  const descriptions = id['x-enumDescriptions'] || {};
+  return (id.enum || []).map((value) => {
+    const text = (descriptions[value] || '').trim().replace(/\s*\n\s*/g, ' ');
+    const status = (text.match(/Returned with `(\d{3})`\./) || [])[1] || '';
+    return { id: value, status, description: text.replace(/\s*Returned with `\d{3}`\.\s*/, ' ').trim() };
+  });
+}
+
+function errorIdsTable(spec) {
+  return [
+    '| `id` | Status | Description |',
+    '| --- | --- | --- |',
+    ...errorIds(spec).map((error) => `| \`${error.id}\` | ${error.status ? `\`${error.status}\`` : ''} | ${error.description} |`),
+  ].join('\n');
+}
+
 // The names in a rendered Resources section, for the build's check.
 function resourceNames(markdown) {
   const section = (markdown.split(/^## Resources\s*$/m)[1] || '').split(/^## /m)[0];
@@ -128,6 +151,9 @@ module.exports = {
   firstSentence,
   resourcesSection,
   resourceNames,
+  ERROR_IDS_PARTIAL,
+  errorIds,
+  errorIdsTable,
   pricingSentence,
   paginationNote,
   errorsSentence,

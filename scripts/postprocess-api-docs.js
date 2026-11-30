@@ -5,7 +5,8 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const { API_DIR, API_ROUTE, HAND_WRITTEN_FILES } = require('./api-reference');
+const yaml = require('js-yaml');
+const { API_DIR, API_ROUTE, SPEC_PATH, HAND_WRITTEN_FILES, ERROR_IDS_PARTIAL, errorIdsTable } = require('./api-reference');
 
 const dir = path.join(__dirname, '..', API_DIR);
 
@@ -69,3 +70,8 @@ for (const file of fs.readdirSync(dir)) {
   const processed = plainDescription(emptyTryIt(linkAuthenticationPage(source)));
   if (processed !== source) fs.writeFileSync(fullPath, processed);
 }
+
+// The Errors page imports its table of error ids from this partial, written
+// from the spec's Error schema so the page always lists what the spec does.
+const spec = yaml.load(fs.readFileSync(path.join(__dirname, '..', SPEC_PATH), 'utf8'));
+fs.writeFileSync(path.join(dir, ERROR_IDS_PARTIAL), `${errorIdsTable(spec)}\n`);
