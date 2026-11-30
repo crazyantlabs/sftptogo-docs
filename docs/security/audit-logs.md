@@ -54,7 +54,7 @@ Every event carries a principal type identifying who or what caused it. Activity
 | Area | Types |
 |--|--|
 | File activity | `file.created`, `file.deleted`, `file.downloaded`, `file.access-denied` |
-| User access | `user.login`, `user.login-failed`, `user.logout`, `user.access-denied`, `user.access-expired`, `user.password-updated`, `user.password-reset-email-sent`, `user.issued-password-created` and `user.issued-password-revoked` (a short-lived password generated, or revoked by its user or replaced by a newer one at the organization's limit; refer to [short-lived passwords](sso-for-credentials.md#short-lived-passwords)). A `user.login` from an SSO sign-in has `Method` `sso` in its `Data` |
+| User access | `user.login`, `user.login-failed`, `user.logout`, `user.access-denied`, `user.access-expired`, `user.password-updated`, `user.password-reset-email-sent`, `user.issued-password-created` and `user.issued-password-revoked` (a short-lived password generated, or revoked on the web portal or replaced by a newer one at the organization's limit; refer to [short-lived passwords](sso-for-credentials.md#short-lived-passwords)). A `user.login` from an SSO sign-in has `Method` `sso` in its `Data` |
 | Share link access | `share-link.access`, `share-link.access-failed`, `share-link.access-expired`, `share-link.access-limit-reached`, `share-link.reported` |
 | Organization | `organization.updated` |
 | Team members | `organization.member.invited`, `organization.member.joined` (invitation accepted), `organization.member.role.updated`, `organization.member.removed`, `organization.member.left`. Member events include the affected member's name and email |
