@@ -27,7 +27,6 @@ yarn-error.log*
 /api/*.api.mdx
 /api/*.info.mdx
 /api/*.tag.mdx
-/api/*.ParamsDetails.json
-/api/*.RequestSchema.json
-/api/*.StatusCodes.json
+/api/*.json
 /api/sidebar.ts
+/api/schemas/
