@@ -10,6 +10,18 @@ const { API_DOCS_ID, API_DIR, API_ROUTE, INTRODUCTION_SLUG, SPEC_PATH } = requir
 import { themes as prismThemes } from "prism-react-renderer";
 
 const url = process.env.URL ?? '';
+// Dracula's colours on the dark palette's raised surface (#191919) instead of
+// its purple #282a36, with comments lifted from #6272a4 (3.7:1) to 5.8:1.
+const darkCodeTheme = {
+  ...prismThemes.dracula,
+  plain: {...prismThemes.dracula.plain, backgroundColor: '#191919'},
+  styles: prismThemes.dracula.styles.map((style) =>
+    style.types.includes('comment')
+      ? {...style, style: {...style.style, color: '#8892bf'}}
+      : style,
+  ),
+};
+
 const baseUrl = path.join('/', process.env.BASE_PATH ?? '');
 
 /** @type {import('@docusaurus/types').Config} */
@@ -222,7 +234,7 @@ const config = {
       },
       prism: {
           theme: prismThemes.github,
-          darkTheme: prismThemes.dracula,
+          darkTheme: darkCodeTheme,
           additionalLanguages: ['bash'],
       },
       // API reference pages: code sample languages, and never store a token

@@ -30,20 +30,110 @@
   --ifm-link-hover-color: var(--ifm-color-primary-darker);
 }
 
-/* For readability concerns, you should choose a lighter palette in dark mode. */
+/*
+ * Dark mode follows the SFTP To Go dashboard's neutral near-black palette
+ * (web-client src/themes/dark/theme.scss): page #111111, raised surface
+ * #191919, borders #303030, body text #eeeeee, muted text #b0b0b0.
+ * Links and other primary text use indigo #818cf8; filled primary elements
+ * (buttons, badges) use the darker #4f46e5 under white text, as the
+ * dashboard does, because white on #818cf8 fails WCAG AA.
+ */
 html[data-theme='dark'] {
-  --ifm-color-primary: #6366f1;
-  --ifm-color-primary-dark: #4447ee;
-  --ifm-color-primary-darker: #3438ed;
-  --ifm-color-primary-darkest: #1418da;
-  --ifm-color-primary-light: #8285f4;
-  --ifm-color-primary-lighter: #9294f5;
-  --ifm-color-primary-lightest: #c1c2f9;
-  --ifm-font-color-base: #f9fafb;
-  --ifm-background-color: #13171c;
-  --ifm-navbar-background-color: #13171c;
-  --ifm-footer-background-color: #13171c;
-  --ifm-link-hover-color: var(--ifm-color-primary-darker);
+  --ifm-color-primary: #818cf8;
+  --ifm-color-primary-dark: #6366f1;
+  --ifm-color-primary-darker: #4f46e5;
+  --ifm-color-primary-darkest: #4338ca;
+  --ifm-color-primary-light: #9ea6fa;
+  --ifm-color-primary-lighter: #a5b4fc;
+  --ifm-color-primary-lightest: #c7d2fe;
+
+  /* Infima's dark greys are blue-tinted: the same steps, neutral. */
+  --ifm-color-emphasis-100: #191919;
+  --ifm-color-emphasis-200: #464646;
+  --ifm-color-emphasis-300: #636363;
+  --ifm-color-emphasis-400: #8f8f8f;
+  --ifm-color-emphasis-500: #b0b0b0;
+  --ifm-color-emphasis-600: #cccccc;
+  --ifm-color-emphasis-700: #dadada;
+  --ifm-color-emphasis-800: #eeeeee;
+  --ifm-color-emphasis-900: #fafafa;
+
+  --ifm-color-content: #eeeeee;
+  --ifm-color-content-secondary: #b0b0b0;
+  --ifm-font-color-base: #eeeeee;
+  --ifm-background-color: #111111;
+  --ifm-background-surface-color: #191919;
+  --ifm-navbar-background-color: #111111;
+  --ifm-footer-background-color: #111111;
+  --ifm-link-hover-color: var(--ifm-color-primary-light);
+  --ifm-footer-link-hover-color: var(--ifm-color-primary-light);
+
+  --ifm-toc-border-color: #303030;
+  --ifm-table-border-color: #303030;
+  --ifm-hr-background-color: #303030;
+  --docusaurus-highlighted-code-line-bg: #2a2a2a;
+}
+
+/*
+ * Algolia DocSearch: the search button, the modal and the /search page.
+ * Scoped below html so it outranks DocSearch's own html[data-theme=dark]
+ * block, which loads later.
+ */
+html[data-theme='dark'] .DocSearch,
+html[data-theme='dark'].search-page-wrapper {
+  --docsearch-primary-color: #818cf8;
+  --docsearch-highlight-color: #818cf8;
+  --docsearch-focus-color: #818cf8;
+  --docsearch-soft-primary-color: rgba(129, 140, 248, 0.15);
+  --docsearch-text-color: #eeeeee;
+  --docsearch-hit-color: #eeeeee;
+  --docsearch-muted-color: #b0b0b0;
+  --docsearch-secondary-text-color: #b0b0b0;
+  --docsearch-icon-color: #b0b0b0;
+  --docsearch-subtle-color: #303030;
+  --docsearch-background-color: #2a2a2a;
+  --docsearch-container-background: rgba(0, 0, 0, 0.6);
+  --docsearch-modal-background: #191919;
+  --docsearch-modal-shadow: inset 0 0 0 1px #303030, 0 3px 8px 0 #000000;
+  --docsearch-searchbox-background: #111111;
+  --docsearch-searchbox-focus-background: #111111;
+  --docsearch-hit-background: #202020;
+  --docsearch-hit-highlight-color: #2a2a2a;
+  --docsearch-key-background: #2a2a2a;
+  --docsearch-key-color: #b0b0b0;
+  --docsearch-footer-background: #191919;
+  --docsearch-footer-shadow: inset 0 1px 0 0 #303030;
+  /* Aliases DocSearch declares on html resolve there: set them here too. */
+  --docsearch-search-button-background: #191919;
+  --docsearch-search-button-text-color: #eeeeee;
+  --docsearch-dropdown-menu-background: #202020;
+  --docsearch-dropdown-menu-item-hover-background: #191919;
+}
+
+html[data-theme='dark'] .button--primary:not(.button--outline) {
+  --ifm-button-background-color: var(--ifm-color-primary-darker);
+  --ifm-button-border-color: var(--ifm-color-primary-darker);
+  --ifm-button-color: #fff;
+}
+
+html[data-theme='dark'] .button--primary:not(.button--outline):hover,
+html[data-theme='dark'] .button--primary.button--active {
+  --ifm-button-background-color: var(--ifm-color-primary-darkest);
+  --ifm-button-border-color: var(--ifm-color-primary-darkest);
+}
+
+html[data-theme='dark'] .badge--primary {
+  --ifm-badge-background-color: var(--ifm-color-primary-darker);
+}
+
+/* :where keeps Infima's hover border (primary) winning. */
+:where(html[data-theme='dark']) .pagination-nav__link {
+  border-color: #303030;
+}
+
+/* The /search page's query field sits on the page colour: a 3:1 edge. */
+html[data-theme='dark'].search-page-wrapper input[type='search']:not(:focus) {
+  border-color: var(--ifm-color-emphasis-300);
 }
 
 ul>li::marker {
@@ -71,7 +161,7 @@ footer .footer__copyright {
 }
 
 html[data-theme='dark'] footer .footer__copyright {
-  color: var(--ifm-color-emphasis-400);
+  color: var(--ifm-color-content-secondary);
 }
 
 .navbar {
@@ -88,7 +178,7 @@ html[data-theme='dark'] footer .footer__copyright {
 }
 
 [data-theme='dark'] .navbar {
-  border-bottom: 1px solid #374151;
+  border-bottom: 1px solid #303030;
 }
 
 .docusaurus-highlight-code-line {
@@ -99,7 +189,7 @@ html[data-theme='dark'] footer .footer__copyright {
 }
 
 [data-theme='dark'] .docusaurus-highlight-code-line {
-  background-color: rgba(0, 0, 0, 0.3);
+  background-color: var(--docusaurus-highlighted-code-line-bg);
 }
 
 .header-github-link:hover {
