@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const { API_DIR, API_ROUTE } = require('./api-reference');
+const { API_DIR, API_ROUTE, HAND_WRITTEN_FILES } = require('./api-reference');
 
 const dir = path.join(__dirname, '..', API_DIR);
 
@@ -50,6 +50,16 @@ function emptyTryIt(source) {
 // Credentials page's cards, where Markdown backticks show up literally.
 function plainDescription(source) {
   return source.replace(/^description: "(.*)"$/m, (line, text) => `description: "${text.replace(/`/g, '')}"`);
+}
+
+// The hand-written pages share api/ with the generated ones, which
+// `clean-api-docs` deletes before every generation: *.api.mdx, *.info.mdx,
+// *.tag.mdx, *.json, sidebar.js and sidebar.ts. Fail if a hand-written page is
+// missing or named so that the clean step could delete it.
+const CLEANED = /\.(api|info|tag)\.mdx$|\.json$|^sidebar\.(js|ts)$/;
+for (const file of Object.values(HAND_WRITTEN_FILES)) {
+  if (CLEANED.test(file)) throw new Error(`${API_DIR}/${file} is named like generated output, which clean-api-docs deletes.`);
+  if (!fs.existsSync(path.join(dir, file))) throw new Error(`${API_DIR}/${file}, a hand-written page, is missing.`);
 }
 
 for (const file of fs.readdirSync(dir)) {

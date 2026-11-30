@@ -19,3 +19,15 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# The API reference's pages, generated from static/openapi/management.yaml by
+# `yarn gen-api-docs`, which `yarn build` and `yarn start` run first. The
+# hand-written pages in api/ (authentication.mdx, errors.md, pagination.mdx)
+# stay committed.
+/api/*.api.mdx
+/api/*.info.mdx
+/api/*.tag.mdx
+/api/*.ParamsDetails.json
+/api/*.RequestSchema.json
+/api/*.StatusCodes.json
+/api/sidebar.ts
