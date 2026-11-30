@@ -96,11 +96,13 @@ function errorIds(spec) {
   });
 }
 
-function errorIdsTable(spec) {
+// `escape` makes the descriptions safe for where the table goes (MDX for the
+// page's partial, nothing for the Markdown copy).
+function errorIdsTable(spec, escape = (text) => text) {
   return [
     '| `id` | Status | Description |',
     '| --- | --- | --- |',
-    ...errorIds(spec).map((error) => `| \`${error.id}\` | ${error.status ? `\`${error.status}\`` : ''} | ${error.description} |`),
+    ...errorIds(spec).map((error) => `| \`${error.id}\` | ${error.status ? `\`${error.status}\`` : ''} | ${escape(error.description)} |`),
   ].join('\n');
 }
 
