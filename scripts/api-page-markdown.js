@@ -33,7 +33,6 @@ const {
   isPaged,
   documentedTags,
   resourcesSection,
-  versionLabel,
   pricingSentence,
   paginationNote,
   errorsSentence,
@@ -112,9 +111,11 @@ function createApiPageMDWithPlan(pageData) {
 function createInfoPageMDWithLinks(pageData) {
   const spec = yaml.load(fs.readFileSync(path.join(__dirname, '..', SPEC_PATH), 'utf8'));
   const resources = resourcesSection(documentedTags(spec), (slug) => `./${slug}.tag.mdx`, clean);
-  // The generator labels its badge "Version"; it shows when the spec last changed.
-  const label = versionLabel(pageData.info && pageData.info.version);
-  const page = createInfoPageMD(pageData).replace(/children=\{"Version: [^"]*"\}/, () => `children={${JSON.stringify(label)}}`);
+  // The introduction shows no version badge: the generator renders one only
+  // when info.version is set, so it gets info without it. The published spec
+  // keeps its version.
+  const { version, ...info } = pageData.info || {};
+  const page = createInfoPageMD({ ...pageData, info });
   return `${page}\n\n${resources}\n\n${referenceLinksSection(siblingLink)}`;
 }
 

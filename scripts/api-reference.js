@@ -123,18 +123,6 @@ function deprecationNotice(operation) {
   return `**Deprecated.** ${text || DEPRECATION_NOTICE}`;
 }
 
-// The introduction's badge. The spec's info.version is the date the spec last
-// changed (YYYY-MM-DD), shown as "Last updated"; anything else keeps the
-// generator's "Version" label rather than being called a date.
-function versionLabel(version) {
-  const text = version === undefined || version === null ? '' : String(version).trim();
-  if (!text) return '';
-  const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
-  const parsed = date ? new Date(`${text}T00:00:00Z`) : null;
-  const valid = Boolean(parsed) && !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(text);
-  return valid ? `Last updated: ${text}` : `Version: ${text}`;
-}
-
 // A list operation is one that takes a paging cursor.
 function isPaged(parameters) {
   return (parameters || []).some((p) => p && p.in === 'query' && (p.name === 'after' || p.name === 'before'));
@@ -172,7 +160,6 @@ module.exports = {
   siblingLink,
   markdownCopyPath,
   isPaged,
-  versionLabel,
   deprecationNotice,
   documentedTags,
   firstSentence,
