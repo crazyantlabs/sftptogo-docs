@@ -21,6 +21,7 @@ const {
   errorIds,
   errorIdsTable,
   deprecationNotice,
+  versionLabel,
 } = require('../../scripts/api-reference');
 
 // Writes a Markdown copy of every API reference page next to it in the build,
@@ -298,6 +299,7 @@ module.exports = function apiMarkdown(context) {
         [
           `# ${spec.info.title}`,
           '',
+          ...(versionLabel(spec.info.version) ? [versionLabel(spec.info.version), ''] : []),
           (spec.info.description || '').trim(),
           '',
           resourcesSection(documentedTags(spec), link),
