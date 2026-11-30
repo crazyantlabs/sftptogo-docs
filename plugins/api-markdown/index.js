@@ -171,7 +171,9 @@ function operationMarkdown({ operation, method, route, server, pageUrl, link }) 
   const lines = [`# ${operation.summary}`, '', `\`${method.toUpperCase()} ${server}${route}\``, ''];
   if (operation.description) lines.push(operation.description.trim(), '');
   const xPlan = operation['x-plan'];
-  if (xPlan !== undefined && xPlan !== null) lines.push(`> ${planText(xPlan)}`, '');
+  if (xPlan !== undefined && xPlan !== null) {
+    lines.push(...planText(xPlan).split('\n').map((line) => (line ? `> ${line}` : '>')), '');
+  }
   if (isPaged(operation.parameters)) lines.push(paginationNote(link), '');
   lines.push(`Authenticate with your API key as a bearer token: see [Authentication](${link('authentication')}).`, '');
 

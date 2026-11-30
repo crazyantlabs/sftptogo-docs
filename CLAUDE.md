@@ -6,8 +6,9 @@ This is the documentation site for [SFTP To Go](https://sftptogo.com), built wit
 
 - `yarn install` — Install dependencies
 - `yarn start` — Start local dev server (generates the API reference first)
-- `yarn build` — Production build (generates the API reference first; fails on broken links/markdown)
+- `yarn build` — Production build (runs the tests and generates the API reference first; fails on broken links/markdown)
 - `yarn gen-api-docs` — Generate the API reference pages in `api/` from `static/openapi/management.yaml` on their own
+- `yarn test` — Tests for the API reference's generator (`scripts/*.test.js`); `yarn build` runs them first
 
 ## Project structure
 
@@ -40,4 +41,4 @@ This is the documentation site for [SFTP To Go](https://sftptogo.com), built wit
 - Use backticks for code, CLI commands, and file paths
 - Keep instructions concise and action-oriented (imperative mood: "Click", "Enter", "Select")
 - Write guides as `.md`. Use `.mdx` only when a page needs a component, such as tabs (`import Tabs from '@theme/Tabs'` and `import TabItem from '@theme/TabItem'`, with a `groupId` so the reader's choice carries across pages). The files in `api/` are generated at build time, except the hand-written `authentication.mdx`, `errors.mdx` and `pagination.mdx`: fix generated content in the spec
-- On API reference pages, a plan requirement comes from the spec: an operation's `x-plan` extension (`feature`, optionally with `appliesTo`, and/or `limit`) becomes the same `:::info` box with the pricing link that guides use
+- On API reference pages, a plan requirement comes from the spec: an operation's `x-plan` extension (`feature`, optionally with `appliesTo`, and/or `limit`, or a list of such entries) becomes the same `:::info` box with the pricing link that guides use; a list becomes one box with a bullet per requirement

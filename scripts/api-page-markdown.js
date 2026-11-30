@@ -52,12 +52,22 @@ function codeSpan(value) {
   return text ? `\`${text}\`` : '';
 }
 
+// What an entry applies to: a field path (no spaces) stays code, as in
+// `Settings.Network.InboundRules`; anything else is words. It's left out when
+// it only repeats the feature.
+function appliesTo(value, feature) {
+  if (typeof value !== 'string' || !value.trim()) return '';
+  if (!/\s/.test(value.trim())) return codeSpan(value);
+  const text = words(value);
+  return text && text.toLowerCase() !== feature.toLowerCase() ? text : '';
+}
+
 function sentences(entry) {
   const found = [];
   if (entry && typeof entry === 'object') {
     const feature = words(entry.feature);
     if (feature) {
-      const field = codeSpan(entry.appliesTo);
+      const field = appliesTo(entry.appliesTo, feature);
       found.push(`Only some plans include ${feature}${field ? ` (${field})` : ''}.`);
     }
     const limit = words(entry.limit);
@@ -66,11 +76,17 @@ function sentences(entry) {
   return found.length ? found : ['What this operation can do depends on your plan.'];
 }
 
-// The plan sentences followed by the pricing link, as plain Markdown.
+// The plan requirements and the pricing link, as plain Markdown. A single
+// requirement (an object, or a list of one) is one paragraph; a list of several
+// is a bullet per requirement, with the pricing link once below them.
 function planText(xPlan) {
   const entries = Array.isArray(xPlan) ? xPlan : [xPlan];
-  const lines = [...new Set(entries.flatMap(sentences))];
-  return `${lines.join(' ')} ${pricingSentence()}`;
+  if (entries.length <= 1) {
+    const lines = [...new Set(entries.flatMap(sentences))];
+    return `${lines.join(' ')} ${pricingSentence()}`;
+  }
+  const items = [...new Set(entries.map((entry) => sentences(entry).join(' ')))];
+  return ['This operation depends on your plan:', '', ...items.map((item) => `- ${item}`), '', pricingSentence()].join('\n');
 }
 
 function planNotice(xPlan) {
