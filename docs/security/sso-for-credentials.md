@@ -220,7 +220,7 @@ When your organization moves to a plan without SSO for credentials, these stop b
 These stay until an owner removes them: each set of credentials' SSO link, and your identity provider connection. On such a plan you can't set up SSO, see its status or generate new links, but you can remove what is left:
 
 - **Remove SSO** from credentials: on the credentials row, open the **...** menu and select **Remove SSO**.
-- **Disable** the connection: click **Settings** in the dashboard menu, then select **Security** in the **Organization settings** sidebar. In **Authentication methods**, a note under **Single Sign-On (SSO)** says that a connection is still set up, with a **Disable** button. [Disabling SSO for credentials](#turning-sso-off) works as on any plan.
+- **Disable** the connection: click **Settings** in the dashboard menu, then select **Security** in the **Organization settings** sidebar. In **Authentication methods**, a note under **Single Sign-On (SSO)** says that a connection is still set up, with a **Disable** button. [Disabling SSO for credentials](#turning-sso-off) works as on any plan. It removes every set of credentials' SSO link at once, so you don't need to remove SSO from each one first.
 
 If **Single Sign-On (SSO)** is the only sign-in method turned on, your credentials have no way to sign in on such a plan. The note then says "SSO is your credentials' only sign-in method: turn on another sign-in method above and save, then disable."
 
