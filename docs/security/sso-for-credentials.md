@@ -222,7 +222,7 @@ These stay until an owner removes them: each set of credentials' SSO link, and y
 - **Remove SSO** from credentials: on the credentials row, open the **...** menu and select **Remove SSO**.
 - **Disable** the connection: click **Settings** in the dashboard menu, then select **Security** in the **Organization settings** sidebar. In **Authentication methods**, a note under **Single Sign-On (SSO)** says that a connection is still set up, with a **Disable** button. [Disabling SSO for credentials](#turning-sso-off) works as on any plan. It removes every set of credentials' SSO link at once, so you don't need to remove SSO from each one first.
 
-If **Single Sign-On (SSO)** is the only sign-in method turned on, your credentials have no way to sign in on such a plan. The note then says "SSO is your credentials' only sign-in method: turn on another sign-in method above and save, then disable."
+If no other sign-in method is turned on, your credentials have no way to sign in on such a plan. The note then says "No other sign-in method is turned on: turn one on above and save, then disable."
 
 If your plan includes SSO for credentials again, nothing obtained through SSO before works again: earlier SSO sessions and short-lived passwords stay ended. Credentials that are still linked sign in with SSO again without new links, as long as **Single Sign-On (SSO)** is still turned on in **Authentication methods**. Saving your authentication methods on a plan without the feature turns it off: then turn it on again first. What you removed stays removed.
 
