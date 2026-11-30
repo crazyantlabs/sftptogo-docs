@@ -15,6 +15,9 @@ const {
   paginationNote,
   errorsSentence,
   referenceLinksSection,
+  documentedTags,
+  resourcesSection,
+  resourceNames,
 } = require('../../scripts/api-reference');
 
 // Writes a Markdown copy of every API reference page next to it in the build,
@@ -288,6 +291,8 @@ module.exports = function apiMarkdown(context) {
           '',
           (spec.info.description || '').trim(),
           '',
+          resourcesSection(documentedTags(spec), link),
+          '',
           referenceLinksSection(link),
           '',
           `Source: ${pageUrl(INTRODUCTION_SLUG)}`,
@@ -352,6 +357,22 @@ module.exports = function apiMarkdown(context) {
           `api-markdown: Markdown copies and API pages disagree. No page for: ${missingPages.join(', ') || 'none'}. No copy for: ${missingCopies.join(', ') || 'none'}.`,
         );
       }
+      // The introduction's Resources list, on its page and in its copy, must be
+      // exactly the spec's tags that have operations, in the spec's order.
+      const expectedResources = documentedTags(spec).map((tag) => tag.name);
+      const infoFile = fs.readdirSync(dir).find((file) => file.endsWith('.info.mdx'));
+      const resourceLists = {
+        [`${API_DIR}/${infoFile}`]: resourceNames(fs.readFileSync(path.join(dir, infoFile), 'utf8')),
+        [`${INTRODUCTION_SLUG}.md`]: resourceNames(pages.get(INTRODUCTION_SLUG)),
+      };
+      for (const [where, names] of Object.entries(resourceLists)) {
+        if (JSON.stringify(names) !== JSON.stringify(expectedResources)) {
+          throw new Error(
+            `api-markdown: the Resources list in ${where} (${names.join(', ') || 'none'}) doesn't match the spec's tags with operations (${expectedResources.join(', ')}). Run yarn gen-api-docs.`,
+          );
+        }
+      }
+
       // Each operation's copy must name every field its page shows.
       const missingFields = [];
       for (const slug of operationSlugs) {

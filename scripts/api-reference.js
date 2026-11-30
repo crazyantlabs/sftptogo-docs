@@ -41,6 +41,52 @@ function markdownCopyPath(pagePath) {
   return `${pagePath}.md`;
 }
 
+const kebabCase = require('lodash/kebabCase');
+
+const METHODS = ['get', 'put', 'post', 'patch', 'delete', 'head', 'options', 'trace'];
+
+// The spec's tags that have at least one operation, in the spec's tag order:
+// the resources the reference documents. Tags without operations yet have no
+// page, so they are left out until they get one.
+function documentedTags(spec) {
+  const used = new Set();
+  for (const item of Object.values(spec.paths || {})) {
+    for (const method of METHODS) {
+      if (item && item[method]) (item[method].tags || []).forEach((tag) => used.add(tag));
+    }
+  }
+  return (spec.tags || [])
+    .filter((tag) => used.has(tag.name))
+    .map((tag) => ({ name: tag.name, slug: kebabCase(tag.name), description: tag.description || '' }));
+}
+
+// The first sentence of a description, on one line.
+function firstSentence(text) {
+  const line = (text || '').trim().replace(/\s*\n\s*/g, ' ');
+  const match = line.match(/^(.*?[.!?])(?=\s|$)/);
+  return match ? match[1] : line;
+}
+
+// The introduction's list of resources: each documented tag, linked to its
+// page, with the first sentence of its description. `escape` makes the
+// sentence safe for where it goes (MDX for the page, nothing for Markdown).
+function resourcesSection(tags, tagLink, escape = (text) => text) {
+  return [
+    '## Resources',
+    '',
+    ...tags.map((tag) => {
+      const sentence = firstSentence(tag.description);
+      return `- [${tag.name}](${tagLink(tag.slug)})${sentence ? `: ${escape(sentence)}` : ''}`;
+    }),
+  ].join('\n');
+}
+
+// The names in a rendered Resources section, for the build's check.
+function resourceNames(markdown) {
+  const section = (markdown.split(/^## Resources\s*$/m)[1] || '').split(/^## /m)[0];
+  return [...section.matchAll(/^- \[([^\]]+)\]/gm)].map((match) => match[1]);
+}
+
 // A list operation is one that takes a paging cursor.
 function isPaged(parameters) {
   return (parameters || []).some((p) => p && p.in === 'query' && (p.name === 'after' || p.name === 'before'));
@@ -78,6 +124,10 @@ module.exports = {
   siblingLink,
   markdownCopyPath,
   isPaged,
+  documentedTags,
+  firstSentence,
+  resourcesSection,
+  resourceNames,
   pricingSentence,
   paginationNote,
   errorsSentence,

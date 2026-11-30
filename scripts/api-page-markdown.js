@@ -3,8 +3,8 @@
 // - createApiPageMDWithPlan renders each operation page, adds a plan box when
 //   the operation has an `x-plan` extension and a pointer to Pagination on list
 //   operations, and ends the page with a link to the Errors page;
-// - createInfoPageMDWithLinks ends the introduction with links to the
-//   hand-written pages.
+// - createInfoPageMDWithLinks ends the introduction with the list of documented
+//   resources (from the spec's tags) and links to the hand-written pages.
 //
 // The box follows the guides' convention for plan-gated features: an `:::info`
 // admonition linking to the pricing page. It goes under the operation's
@@ -23,7 +23,21 @@
 // extension in the spec never breaks the build or hides that a plan applies.
 
 const { createApiPageMD, createInfoPageMD } = require('docusaurus-plugin-openapi-docs/lib/markdown');
-const { siblingLink, isPaged, pricingSentence, paginationNote, errorsSentence, referenceLinksSection } = require('./api-reference');
+const fs = require('fs');
+const path = require('path');
+const yaml = require('js-yaml');
+const { clean } = require('docusaurus-plugin-openapi-docs/lib/markdown/utils');
+const {
+  SPEC_PATH,
+  siblingLink,
+  isPaged,
+  documentedTags,
+  resourcesSection,
+  pricingSentence,
+  paginationNote,
+  errorsSentence,
+  referenceLinksSection,
+} = require('./api-reference');
 
 // Spec values become prose inside MDX: keep letters, digits and spaces only.
 function words(value) {
@@ -76,8 +90,12 @@ function createApiPageMDWithPlan(pageData) {
   return `${createApiPageMD(page)}\n\n${errorsSentence(siblingLink)}\n`;
 }
 
+// The introduction lists the documented resources, read from the spec's tags,
+// then links the hand-written pages.
 function createInfoPageMDWithLinks(pageData) {
-  return `${createInfoPageMD(pageData)}\n\n${referenceLinksSection(siblingLink)}`;
+  const spec = yaml.load(fs.readFileSync(path.join(__dirname, '..', SPEC_PATH), 'utf8'));
+  const resources = resourcesSection(documentedTags(spec), (slug) => `./${slug}.tag.mdx`, clean);
+  return `${createInfoPageMD(pageData)}\n\n${resources}\n\n${referenceLinksSection(siblingLink)}`;
 }
 
 module.exports = { createApiPageMDWithPlan, createInfoPageMDWithLinks, planNotice, planText };
