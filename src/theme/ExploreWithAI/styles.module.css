@@ -84,3 +84,10 @@
   font-size: 0.75rem;
   line-height: 1.4;
 }
+
+/* In dark mode the emphasis-100 step is the menu's own surface colour, so a
+   hovered item needs its own tint to stand out. */
+:global(html[data-theme='dark']) .item:hover,
+:global(html[data-theme='dark']) .item:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+}
