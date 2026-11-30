@@ -6,10 +6,10 @@ sidebar_position: 10
 The web portal enables users with SFTP To Go credentials to manage files in their designated storage (i.e., their home directory) using a web browser over a secure HTTPS channel.
 
 To access the web portal, first make sure it is enabled: open **Settings** in the dashboard menu and go to **Web portal**. Refer to [Web portal](../getting-started/organization-settings#web-portal).
-Then, log in using your organization's portal login link, which **Web portal** displays under **Portal login link**:
+Then, log in using your organization's portal login link, which **Web portal** displays under **Portal login link**. If your organization uses SSO for credentials, click **Single sign-on** on that first page instead, without a username (refer to [Signing in with SSO](#signing-in-with-sso)). Otherwise:
 
 1. Enter a credentials username and click **Continue**.
-2. Enter a credentials password, or click **Email magic code** if the credentials are associated with an email address and the [Magic Code](../getting-started/organization-settings#authentication-methods) authentication method is enabled. If your organization uses SSO for credentials, click **Single sign-on** instead (refer to [Signing in with SSO](#signing-in-with-sso)).
+2. Enter a credentials password, or click **Email magic code** if the credentials are associated with an email address and the [Magic Code](../getting-started/organization-settings#authentication-methods) authentication method is enabled.
 3. If MFA is enabled, use an extra factor in the authentication process.
 
 :::note
@@ -30,7 +30,7 @@ Your administrator sends you a one-time SSO link for your credentials.
 
 1. Open the link. Your browser goes to your identity provider.
 2. Sign in with your identity provider. This links your credentials to your account at your identity provider. It doesn't sign you in to the web portal.
-3. You land on the web portal's sign-in page, which says "Your credentials are linked. Enter your username, then sign in with Single sign-on." Follow the steps in [Every time after that](#every-time-after-that).
+3. You land on the web portal's sign-in page, which says "Your credentials are linked. Sign in with Single sign-on." Follow the steps in [Every time after that](#every-time-after-that).
 
 If your organization's web portal sign-in page is off, the page says your credentials are linked and asks you to get the sign-in link from your administrator.
 
@@ -42,15 +42,17 @@ If the page says "This SSO identity is already linked to different credentials."
 
 ### Every time after that
 
-1. Open your organization's portal login link, enter your username and click **Continue**.
-2. Under **Or sign in with** (or **Sign in with**, if your organization doesn't allow passwords), click **Single sign-on**.
+1. Open your organization's portal login link.
+2. Click **Single sign-on**. You don't need to enter your username: your account at your identity provider tells SFTP To Go which credentials are yours. If SSO is the only way to sign in to your organization's web portal, the page doesn't ask for a username at all.
 
-   ![The web portal sign-in card with a username, a password field and, under Or sign in with, the Single sign-on button](../../static/img/sso-credentials-portal-sign-in.png)
+   ![The web portal sign-in page with a Username field and the Continue button and, under Or sign in with, the Single sign-on button](../../static/img/sso-credentials-portal-sign-in.png)
 3. Sign in with your identity provider. The web portal opens, signed in.
 
 If your organization's web portal uses a [custom domain](../how-to-customize-my-service/custom-web-portal.md), your browser passes through SFTP To Go's default web portal address on the way to your identity provider, and returns to your custom domain.
 
 If the page says "This identity is not linked to any credentials. Ask an administrator to set up SSO for your credentials.", you signed in with an identity that isn't linked yet. Use the SSO link your administrator sent you, or ask for one.
+
+A sign-in, or a one-time link, can be refused for the email address you use at your identity provider. The page then says so: ask your administrator for help. A link refused this way isn't used up, and still works afterwards.
 
 ## Short-lived passwords
 
