@@ -36,24 +36,27 @@ Your organization's default credentials can't be linked. They are the only crede
 ## Setting up SSO for credentials {#setting-up}
 
 1. Click **Settings** in the dashboard menu, then select **Security** in the **Organization settings** sidebar. **Authentication methods** is the first block. You can also type `sso` in the sidebar's **Search** box.
-2. Turn on **Single Sign-On (SSO)**. A status panel appears under it: "SSO for credentials is **not configured**".
-3. Click **Set up**. The identity provider setup wizard opens in a new browser tab. Follow its steps to connect your identity provider.
-4. When the wizard is done, return to the settings. The status panel shows "SSO for credentials is **enabled**". If it still shows **in progress**, reload the page.
+2. Under **Single Sign-On (SSO)**, the status panel shows "SSO for credentials is **not configured**". Click **Set up**. The identity provider setup wizard opens in a new browser tab. Follow its steps to connect your identity provider.
+3. When the wizard is done, return to the settings tab. The status panel updates by itself and shows "SSO for credentials is **connected**". If it doesn't, click **Check again**.
+4. Turn on **Single Sign-On (SSO)** and click **Save authentication methods**.
 
-   ![Organization settings with Security selected in the sidebar: Authentication methods with Single Sign-On (SSO) turned on and the status panel showing SSO for credentials is enabled, with Disable and Manage buttons](../../static/img/sso-credentials-settings-enabled.png)
-5. Click **Save authentication methods**.
+   ![Organization settings with Security selected in the sidebar: Authentication methods with Single Sign-On (SSO) turned on and the status panel showing SSO for credentials is connected, with Disable and Manage buttons](../../static/img/sso-credentials-settings-enabled.png)
 
-The status panel shows the current state of your setup:
+The status panel shows the current state of your setup, and under it, what comes next:
 
 | Status | Meaning | Buttons |
 | --- | --- | --- |
 | SSO for credentials is **not configured** | No identity provider is connected yet. | **Set up** |
 | SSO for credentials setup **in progress** | The wizard was started but not finished. | **Continue setup**, **Disable** |
-| SSO for credentials is **enabled** | Your identity provider is connected. | **Manage**, **Disable** |
+| SSO for credentials is **connected** | Your identity provider is connected. | **Manage**, **Disable** |
 
-SFTP To Go refuses to save **Single Sign-On (SSO)** as an authentication method until the wizard is finished, with the message "Finish setting up SSO for credentials before turning on SSO sign-in." Finish the wizard, then save again.
+Until the connection is finished, the **Single Sign-On (SSO)** switch can't be turned on, and says "Finish setting up your identity provider below before turning on SSO sign-in."
 
 To change the connection later, click **Manage** to open the wizard again.
+
+:::warning
+People sign in with SSO from your web portal's sign-in page. If the [portal login link](../getting-started/organization-settings.md#web-portal) is off, the status panel says "Your web portal's login page is off, so linked credentials have nowhere to sign in with SSO." Turn it on in **Web portal** settings.
+:::
 
 ## Linking credentials {#linking-credentials}
 
@@ -69,7 +72,7 @@ To let a person sign in with SSO, generate a one-time link for their credentials
    ![The Set up SSO for these credentials dialog with an expected email and the Generate link button](../../static/img/sso-credentials-set-up-dialog.png)
 
 4. Click **Generate link**.
-5. In **Share this one-time SSO link**, click **Copy** and send the link to the person. Then click **Done**.
+5. In **Share this one-time SSO link**, use the copy button next to the link, and send the link to the person. Then click **Done**.
 
    ![The Share this one-time SSO link dialog showing an example link with a Copy button](../../static/img/sso-credentials-link-dialog.png)
 
@@ -79,7 +82,7 @@ The link:
 - opens on SFTP To Go's default web portal address, even if your web portal uses a [custom domain](../how-to-customize-my-service/custom-web-portal.md);
 - links the credentials to the identity the person signs in with, so send it only to the person who uses these credentials.
 
-The person opens the link and signs in with your identity provider. The web portal then opens, signed in as those credentials. If the credentials are deactivated or expired, the link can't be used: the person sees "These credentials are not active." and the link stays unused. [Signing in with SSO](../how-to-connect/connect-web-portal.md#signing-in-with-sso) describes what they see.
+The person opens the link and signs in with your identity provider. That links the credentials, and nothing more: the link doesn't sign them in. They land on your web portal's sign-in page, where they sign in with **Single sign-on**. If your web portal's login page is off, they're told their credentials are linked and to ask you for the sign-in link. If the credentials are deactivated or expired, the link can't be used: the person sees "These credentials are not active." and the link stays unused. [Signing in with SSO](../how-to-connect/connect-web-portal.md#signing-in-with-sso) describes what they see.
 
 Until the person uses the link, the credentials show **Single Sign-On (SSO), link not claimed** under **Authentication methods** in their details. After that, they show **Single Sign-On (SSO)**.
 
@@ -112,7 +115,7 @@ The web portal shows only the password. Give the person the credentials' **Usern
 
 Linked credentials connect over SFTP and FTPS in these ways:
 
-- with a short-lived password, over SFTP and FTPS;
+- with a short-lived password, over SFTP and FTPS, while your organization [allows short-lived passwords](#allowing-short-lived-passwords);
 - with an SSH key, over SFTP, if an admin added one to the credentials in the dashboard. People can't add SSH keys in the web portal. SSO doesn't manage these keys: a key works while **SSH public key** sign-in is turned on, and under [SSO only](#sso-only) it keeps working until you remove SSO from the credentials or delete the key;
 - with the credentials' own password, while **Password** sign-in is turned on.
 
@@ -120,21 +123,36 @@ A short-lived password:
 
 - works over SFTP and FTPS only, never to sign in to the web portal;
 - is shown once, when it is generated;
-- can no longer be used to connect when it expires, when the person revokes it, or when a new one replaces it at your [limit](#short-lived-password-limits). It also stops when you [remove SSO from the credentials](#removing-sso) or [turn SSO off](#turning-sso-off);
+- can no longer be used to connect when it expires, when the person revokes it, or when a new one replaces it at your [limit](#short-lived-password-limits). It also stops when you [remove SSO from the credentials](#removing-sso), [turn SSO off](#turning-sso-off) or [turn short-lived passwords off](#allowing-short-lived-passwords);
 - works even when the **Password** authentication method is turned off.
 
 Only a web portal session signed in with SSO can generate short-lived passwords. A session signed in with a password or a magic code doesn't show them.
 
+### Allowing short-lived passwords {#allowing-short-lived-passwords}
+
+Short-lived passwords are allowed by default. To prevent them:
+
+1. Click **Settings** in the dashboard menu, then select **Security** in the **Organization settings** sidebar. **Short-lived passwords** comes right after **Authentication methods**.
+2. Turn off **Allow short-lived passwords** and click **Save short-lived password settings**.
+3. In **Turn off short-lived passwords**, click **Yes, turn off**.
+
+Turning short-lived passwords off:
+
+- stops every short-lived password at once: SFTP and FTPS clients using one are refused when they connect, and [connections already open](#open-connections) aren't closed;
+- stops credentials from generating new ones until you allow them again. Allowing them again brings none of the old ones back.
+
+If **Password** sign-in is off in your authentication methods, linked credentials then lose FTPS, and can connect over SFTP only with an SSH key. The confirmation says so.
+
 ### Setting the limits {#short-lived-password-limits}
 
 1. Click **Settings** in the dashboard menu, then select **Security** in the **Organization settings** sidebar. **Short-lived passwords** comes right after **Authentication methods**.
-2. In **Active passwords per credential**, enter how many short-lived passwords each set of credentials can have active at once, from 1 to 5. The default is 5.
-3. In **Lifetime**, enter how long each new password lasts, and choose a unit (days, hours, minutes or seconds). It can be from 1 minute to 7 days. The default is 1 hour.
-4. Click **Save short-lived password limits**.
+2. In **Active passwords per set of credentials**, enter how many short-lived passwords each set of credentials can have active at once, from 1 to 5. The default is 5.
+3. In **Expires after**, enter how long after it is generated each new password expires, and choose a unit (seconds, minutes, hours or days). It can be from 1 minute to 7 days. The default is 1 hour.
+4. Click **Save short-lived password settings**.
 
-   ![The Short-lived passwords settings with Active passwords per credential set to 5 and Lifetime set to 1 hour](../../static/img/sso-credentials-short-lived-limits.png)
+   ![The Short-lived passwords settings with Allow short-lived passwords turned on, Active passwords per set of credentials set to 5 and Expires after set to 1 hour](../../static/img/sso-credentials-short-lived-limits.png)
 
-When a set of credentials already has as many active passwords as the limit allows, a new password replaces the oldest one, which stops working.
+When a set of credentials already has as many active passwords as the limit allows, a new password replaces the oldest one, which stops working. The web portal shows the limit, and warns which password a new one will revoke before it is generated.
 
 Lowering a limit doesn't change passwords already issued: they keep working until they expire or are revoked. The next time a set of credentials generates a password, its oldest active ones are revoked to fit the new limit.
 
@@ -205,8 +223,8 @@ In both cases, check **share links**. Share links the person created keep workin
 
 ### Connections already open {#open-connections}
 
-SFTP To Go checks access when an SFTP or FTPS client connects. Removing SSO, disabling SSO for credentials or turning off the **Single Sign-On (SSO)** method, revoking a short-lived password, setting a new password, deleting an SSH key, and deactivating or deleting the credentials all stop new connections, but none of them closes an SFTP or FTPS connection that is already open.
+SFTP To Go checks access when an SFTP or FTPS client connects. Removing SSO, disabling SSO for credentials or turning off the **Single Sign-On (SSO)** method, revoking a short-lived password, turning short-lived passwords off, setting a new password, deleting an SSH key, and deactivating or deleting the credentials all stop new connections, but none of them closes an SFTP or FTPS connection that is already open.
 
 ## Audit log events {#audit-log-events}
 
-Signing in with SSO, setting up and removing SSO, and generating and revoking short-lived passwords are recorded in your audit logs. Refer to [Audit logs](audit-logs.md#event-types) for the event types.
+Setting up and removing SSO, linking credentials, signing in with SSO or with a short-lived password, and generating and revoking short-lived passwords are recorded in your audit logs. Refer to [Audit logs](audit-logs.md#event-types) for the event types.

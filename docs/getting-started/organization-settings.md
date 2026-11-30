@@ -126,7 +126,7 @@ SSO for credentials is only available with certain plans. Read more about our di
 
 ### Short-lived passwords
 
-Set how many short-lived passwords each set of credentials can have active at once, and how long each one lasts. This block follows **Authentication methods** in **Security**, on plans with SSO for credentials. Refer to [Setting the limits](../security/sso-for-credentials.md#short-lived-password-limits).
+Allow or prevent short-lived passwords, set how many each set of credentials can have active at once, and when each one expires. This block follows **Authentication methods** in **Security**, on plans with SSO for credentials. Refer to [Allowing short-lived passwords](../security/sso-for-credentials.md#allowing-short-lived-passwords) and [Setting the limits](../security/sso-for-credentials.md#short-lived-password-limits).
 
 ### Multi-factor Authentication
 

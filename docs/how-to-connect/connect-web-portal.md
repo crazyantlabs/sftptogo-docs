@@ -29,7 +29,10 @@ If your organization uses [single sign-on (SSO) for credentials](../security/sso
 Your administrator sends you a one-time SSO link for your credentials.
 
 1. Open the link. Your browser goes to your identity provider.
-2. Sign in with your identity provider. Your identity is now linked to the credentials, and the web portal opens, signed in.
+2. Sign in with your identity provider. This links your credentials to your account at your identity provider. It doesn't sign you in to the web portal.
+3. You land on the web portal's sign-in page, which says "Your credentials are linked. Enter your username, then sign in with Single sign-on." Follow the steps in [Every time after that](#every-time-after-that).
+
+If your organization's web portal sign-in page is off, the page says your credentials are linked and asks you to get the sign-in link from your administrator.
 
 The link works once and expires 24 hours after your administrator generated it. If it has expired or was already used, the page says so: ask your administrator for a new link.
 
@@ -56,16 +59,18 @@ The web portal shows only the password. Your administrator gives you your userna
 1. In the web portal, click your avatar at the top-right corner of the screen and click **Settings**.
 2. In **Security**, under **Short-lived passwords**, click **Generate password**.
 3. Optional: In **Name (optional)**, enter a name that tells you where you use it, such as *Laptop*.
-4. Click **Generate**.
-5. Click **Copy** and paste the password into your SFTP or FTPS client, with your username and the server address. The password is shown once: "Copy this password now. For your security it is not shown again." Then click **Done**.
+4. If you are at your organization's limit, the dialog warns which password generating will revoke. Click **Generate**.
+5. The new password is shown masked. Use the copy button to copy it (or the show button to see it), and paste it into your SFTP or FTPS client, with your username and the server address. This is your only chance: the password isn't shown again once you close the dialog. Then click **Done**.
 
    ![A generated short-lived password named Office desktop, with an example value, a Copy button and its expiry](../../static/img/sso-credentials-password-shown-once.png)
 
-Your short-lived passwords are listed under **Short-lived passwords**, with their name, the protocols they work for, when they were created and when they expire.
+Your short-lived passwords are listed under **Short-lived passwords**, with their name, the protocols they work for, when they were created, when they were last used and when they expire.
 
 ![The Short-lived passwords list with three passwords for SFTP and FTPS, each with a Revoke link, and the Generate password button](../../static/img/sso-credentials-short-lived-list.png)
 
-Your organization sets how long they last and how many you can have active at once. When you are at the limit, a new password replaces your oldest one.
+Your organization sets how long they last and how many you can have active at once; the web portal shows that number. When you are at the limit, a new password replaces your oldest one.
+
+If your organization doesn't allow short-lived passwords, **Generate password** isn't offered, and the web portal says "Your organization does not allow these credentials to generate short-lived passwords right now. Ask your administrator if you need one." Passwords still listed may already have stopped working.
 
 To stop a password before it expires, click **Revoke** next to it, then **Revoke**. Clients can no longer connect with it. A connection that is already open isn't closed.
 
