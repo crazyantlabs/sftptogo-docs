@@ -224,7 +224,7 @@ These stay until an owner removes them: each set of credentials' SSO link, and y
 
 If **Single Sign-On (SSO)** is the only sign-in method turned on, your credentials have no way to sign in on such a plan. The note then says "SSO is your credentials' only sign-in method: turn on another sign-in method above and save, then disable."
 
-If your plan includes SSO for credentials again, nothing obtained through SSO before works again: earlier SSO sessions and short-lived passwords stay ended. Credentials that are still linked sign in with SSO again without new links, and what you removed stays removed.
+If your plan includes SSO for credentials again, nothing obtained through SSO before works again: earlier SSO sessions and short-lived passwords stay ended. Credentials that are still linked sign in with SSO again without new links, as long as **Single Sign-On (SSO)** is still turned on in **Authentication methods**. Saving your authentication methods on a plan without the feature turns it off, and so does **Disable**: then turn it on again first. What you removed stays removed.
 
 ## When someone leaves {#when-someone-leaves}
 
