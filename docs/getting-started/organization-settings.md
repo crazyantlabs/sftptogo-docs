@@ -118,7 +118,7 @@ SFTP To Go allows several authentication methods, which are ways to identify the
 
 ### Single sign-on for credentials {#single-sign-on-for-credentials}
 
-Let the people who use your credentials sign in to the web portal with your organization's identity provider, and connect SFTP and FTPS clients with short-lived passwords. This is separate from [team SSO](#sso), which controls sign-in to the SFTP To Go dashboard. To set it up, turn on **Single Sign-On (SSO)** in **Authentication methods** and click **Set up**. Refer to [Single sign-on (SSO) for credentials](../security/sso-for-credentials.md).
+Let the people who use your credentials sign in to the web portal with your organization's identity provider, and connect SFTP and FTPS clients with short-lived passwords. This is separate from [team SSO](#sso), which controls sign-in to the SFTP To Go dashboard. To set it up, click **Set up** under **Single Sign-On (SSO)** in **Authentication methods** to connect your identity provider, then turn on **Single Sign-On (SSO)** and save. Refer to [Single sign-on (SSO) for credentials](../security/sso-for-credentials.md).
 
 :::info
 SSO for credentials is only available with certain plans. Read more about our different plans [here](https://sftptogo.com/pricing)

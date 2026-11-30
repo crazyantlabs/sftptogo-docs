@@ -38,6 +38,8 @@ The link works once and expires 24 hours after your administrator generated it. 
 
 If your administrator set the link for a specific email address, sign in to your identity provider with that address. If you sign in with a different address, the page says "This SSO link is for a different account at your identity provider."
 
+If the page says "This SSO identity is already linked to different credentials.", your account at your identity provider is already used for another set of credentials: ask your administrator.
+
 ### Every time after that
 
 1. Open your organization's portal login link, enter your username and click **Continue**.
