@@ -85,19 +85,6 @@ export default function ExploreWithAI({ prompt, markdownUrl }) {
       </button>
       {open && (
         <ul className={styles.menu} role="menu">
-          {markdownUrl && (
-            <li role="none">
-              <button type="button" role="menuitem" className={styles.item} onClick={copyMarkdown}>
-                <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    fill="currentColor"
-                    d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"
-                  />
-                </svg>
-                <span aria-live="polite">{copyLabel}</span>
-              </button>
-            </li>
-          )}
           {assistants.map((assistant) => (
             <li role="none" key={assistant.name}>
               <a
@@ -118,6 +105,19 @@ export default function ExploreWithAI({ prompt, markdownUrl }) {
               </a>
             </li>
           ))}
+          {markdownUrl && (
+            <li role="none">
+              <button type="button" role="menuitem" className={styles.item} onClick={copyMarkdown}>
+                <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="currentColor"
+                    d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"
+                  />
+                </svg>
+                <span aria-live="polite">{copyLabel}</span>
+              </button>
+            </li>
+          )}
           <li role="none" className={styles.note}>
             {PRIVACY_NOTE}
           </li>
