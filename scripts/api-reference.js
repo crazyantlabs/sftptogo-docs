@@ -130,7 +130,8 @@ function versionLabel(version) {
   const text = version === undefined || version === null ? '' : String(version).trim();
   if (!text) return '';
   const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
-  const valid = date && new Date(`${text}T00:00:00Z`).toISOString().startsWith(text);
+  const parsed = date ? new Date(`${text}T00:00:00Z`) : null;
+  const valid = Boolean(parsed) && !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(text);
   return valid ? `Last updated: ${text}` : `Version: ${text}`;
 }
 

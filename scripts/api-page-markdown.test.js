@@ -61,6 +61,8 @@ test('the introduction badge says when a dated spec last changed', () => {
 test('a version that is not a real date keeps the Version label', () => {
   assert.equal(versionLabel('1.2.0'), 'Version: 1.2.0');
   assert.equal(versionLabel('2026-02-30'), 'Version: 2026-02-30');
+  assert.equal(versionLabel('2026-13-01'), 'Version: 2026-13-01');
+  assert.equal(versionLabel('2026-07-32'), 'Version: 2026-07-32');
   assert.equal(versionLabel('2026-7-31'), 'Version: 2026-7-31');
   assert.equal(versionLabel(''), '');
 });
