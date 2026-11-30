@@ -84,7 +84,7 @@ The link:
 
 The person opens the link and signs in with your identity provider. That links the credentials, and nothing more: the link doesn't sign them in. They land on your web portal's sign-in page, where they sign in with **Single sign-on**. If your web portal's login page is off, they're told their credentials are linked and to ask you for the sign-in link. If the credentials are deactivated or expired, the link can't be used: the person sees "These credentials are not active." and the link stays unused. [Signing in with SSO](../how-to-connect/connect-web-portal.md#signing-in-with-sso) describes what they see.
 
-Until the person uses the link, the credentials show **Single Sign-On (SSO), link not claimed** under **Authentication methods** in their details. After that, they show **Single Sign-On (SSO)**.
+Until the person uses the link, the credentials show **Single Sign-On (SSO), link not used yet** under **Authentication methods** in their details. After that, they show **Single Sign-On (SSO)**.
 
 To send a new link, select **Set up SSO** again. The new link replaces the earlier one, which stops working. A new link doesn't keep the earlier link's expected email, and nothing has to match it: enter an expected email for the new link if you want one, or leave the field empty.
 
@@ -123,7 +123,7 @@ A short-lived password:
 
 - works over SFTP and FTPS only, never to sign in to the web portal;
 - is shown once, when it is generated;
-- can no longer be used to connect when it expires, when the person revokes it, or when a new one replaces it at your [limit](#short-lived-password-limits). It also stops when you [remove SSO from the credentials](#removing-sso), [turn SSO off](#turning-sso-off) or [turn short-lived passwords off](#allowing-short-lived-passwords);
+- can no longer be used to connect when it expires, when the person revokes it, or when a new one replaces it at your [limit](#short-lived-password-limits). It also stops when you [remove SSO from the credentials](#removing-sso), [turn SSO off](#turning-sso-off) or [turn short-lived passwords off](#allowing-short-lived-passwords), or when your [plan no longer includes SSO for credentials](#plan-change);
 - works even when the **Password** authentication method is turned off.
 
 Only a web portal session signed in with SSO can generate short-lived passwords. A session signed in with a password or a magic code doesn't show them.
@@ -207,6 +207,24 @@ Other sign-in methods keep working, and credentials keep their own passwords. If
 You can't disable SSO for credentials while it is your organization's only sign-in method, because nobody could sign in afterwards. Turn on another authentication method and save it first.
 
 **Turning off the Single Sign-On (SSO) method** keeps your identity provider connected and the credentials linked. Turn off **Single Sign-On (SSO)** in **Authentication methods** and click **Save authentication methods**. SSO sign-in to the web portal stops, open SSO sessions end at their next action, and every short-lived password is revoked at once ([open connections](#open-connections) aren't closed). When you turn the method on again, linked credentials sign in with SSO again, without new links.
+
+## If your plan no longer includes SSO for credentials {#plan-change}
+
+When your organization moves to a plan without SSO for credentials, these stop by themselves:
+
+- signing in to the web portal with SSO;
+- open web portal sessions signed in with SSO, at their next action;
+- short-lived passwords;
+- under [SSO only](#sso-only), the SSH keys of linked credentials.
+
+These stay until an owner removes them: each set of credentials' SSO link, and your identity provider connection. On such a plan you can't set up SSO, see its status or generate new links, but you can remove what is left:
+
+- **Remove SSO** from credentials: on the credentials row, open the **...** menu and select **Remove SSO**.
+- **Disable** the connection: click **Settings** in the dashboard menu, then select **Security** in the **Organization settings** sidebar. In **Authentication methods**, a note under **Single Sign-On (SSO)** says that a connection is still set up, with a **Disable** button. [Disabling SSO for credentials](#turning-sso-off) works as on any plan.
+
+If **Single Sign-On (SSO)** is the only sign-in method turned on, your credentials have no way to sign in on such a plan. The note then says "SSO is your credentials' only sign-in method: turn on another sign-in method above and save, then disable."
+
+If your plan includes SSO for credentials again, nothing obtained through SSO before works again: earlier SSO sessions and short-lived passwords stay ended. Credentials that are still linked sign in with SSO again without new links, and what you removed stays removed.
 
 ## When someone leaves {#when-someone-leaves}
 

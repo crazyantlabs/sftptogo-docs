@@ -32,7 +32,7 @@ Your administrator sends you a one-time SSO link for your credentials.
 2. Sign in with your identity provider. This links your credentials to your account at your identity provider. It doesn't sign you in to the web portal.
 3. You land on the web portal's sign-in page, which says "Your credentials are linked. Sign in with Single sign-on." Follow the steps in [Every time after that](#every-time-after-that).
 
-If your organization's web portal sign-in page is off, the page says your credentials are linked and asks you to get the sign-in link from your administrator.
+If your organization's web portal sign-in page is off, the page says your credentials are linked and asks you to get the sign-in link from your administrator. If SSO sign-in has been turned off since, the sign-in page says "Single sign-on is not available on this sign-in page right now. Ask your administrator how to sign in."
 
 The link works once and expires 24 hours after your administrator generated it. If it has expired or was already used, the page says so: ask your administrator for a new link.
 
