@@ -113,7 +113,7 @@ SFTP and FTPS clients can't sign in with SSO. Instead, a person signed in to the
 
 Only a person who signed in to the web portal with SSO sees **Connect with SFTP or FTPS**, and only while your organization allows short-lived passwords. A person who signed in with a password or a magic code doesn't see it.
 
-The dialog lists only the protocols your [inbound network rules](using-inbound-network-rules.md) allow: if no enabled rule allows FTPS, it shows no FTPS port.
+The dialog lists only the protocols your [inbound network rules](using-inbound-network-rules.md) allow: if no enabled rule allows FTPS, it shows no FTPS port. If they allow neither SFTP nor FTPS, **Connect with SFTP or FTPS** doesn't appear.
 
 Linked credentials connect over SFTP and FTPS in these ways:
 
@@ -127,8 +127,6 @@ A short-lived password:
 - is shown once, when it is generated;
 - can no longer be used to connect when it expires, when the person revokes it, or when a new one replaces it at your [limit](#short-lived-password-limits). It also stops when you [remove SSO from the credentials](#removing-sso), [turn SSO off](#turning-sso-off) or [turn short-lived passwords off](#allowing-short-lived-passwords), or when your [plan no longer includes SSO for credentials](#plan-change);
 - works even when the **Password** authentication method is turned off.
-
-Only a web portal session signed in with SSO can generate short-lived passwords. A session signed in with a password or a magic code doesn't show them.
 
 ### Allowing short-lived passwords {#allowing-short-lived-passwords}
 
