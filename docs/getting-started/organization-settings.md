@@ -25,7 +25,7 @@ The sections, in the order the sidebar lists them:
 |---|---|
 | [General](#general) | Your organization's name and ID |
 | [Team](#access---team-management) | Team members and single sign-on (SSO) |
-| [Security](#security) | Authentication methods, multi-factor authentication, password policy and sharing policy |
+| [Security](#security) | Authentication methods (including SSO for credentials), short-lived passwords, multi-factor authentication, password policy and sharing policy |
 | [Data protection](#data-protection) | Malware protection |
 | [Audit logs](#audit-logs) | Viewing, exporting and streaming audit logs |
 | [Network](#network) | Domains and inbound rules |
@@ -101,7 +101,7 @@ Using SSO is only available with certain plans. Read more about our different pl
 
 ## Security {#security}
 
-The **Security** section holds the settings that control how credentials sign in and share files: authentication methods, multi-factor authentication, the password policy and the sharing policy.
+The **Security** section holds the settings that control how credentials sign in and share files: authentication methods (including SSO for credentials), short-lived passwords, multi-factor authentication, the password policy and the sharing policy.
 
 ### Authentication Methods
 
@@ -113,6 +113,20 @@ SFTP To Go allows several authentication methods, which are ways to identify the
 
 * Public key authentication - identification based on username and a cryptographic system that uses pairs of keys. To use it, add a public SSH key to each one of the credentials. This form of authentication is only supported by the SFTP protocol.
 
+* Single Sign-On (SSO) - identification through your organization's identity provider when signing in to the web portal. Over SFTP and FTPS, people who sign in with SSO can use short-lived passwords they generate in the web portal. Refer to [Single sign-on (SSO) for credentials](../security/sso-for-credentials.md).
+
+
+### Single sign-on for credentials {#single-sign-on-for-credentials}
+
+Let the people who use your credentials sign in to the web portal with your organization's identity provider, and connect SFTP and FTPS clients with short-lived passwords. This is separate from [team SSO](#sso), which controls sign-in to the SFTP To Go dashboard. To set it up, click **Set up** under **Single Sign-On (SSO)** in **Authentication methods** to connect your identity provider, then turn on **Single Sign-On (SSO)** and save. Refer to [Single sign-on (SSO) for credentials](../security/sso-for-credentials.md).
+
+:::info
+SSO for credentials is only available with certain plans. Read more about our different plans [here](https://sftptogo.com/pricing)
+:::
+
+### Short-lived passwords
+
+Allow or prevent short-lived passwords, set how many each set of credentials can have active at once, and when each one expires. This block follows **Authentication methods** in **Security**, on plans with SSO for credentials. Refer to [Allowing short-lived passwords](../security/sso-for-credentials.md#allowing-short-lived-passwords) and [Setting the limits](../security/sso-for-credentials.md#short-lived-password-limits).
 
 ### Multi-factor Authentication
 
@@ -125,6 +139,10 @@ Choose which factors users can use to verify their identity when connecting to t
 * **Email**: Allows users to receive a one-time password (OTP) via email. 
   * **Requirement**: Users must have an [associated email address](../getting-started/creating-and-modifying-users#associating-credentials-with-email-addresses). 
   * **Warning**: If MFA is enforced, users without an associated email address may be prompted for an OTP they cannot receive.
+
+:::note
+A sign-in to the web portal with [single sign-on (SSO)](../security/sso-for-credentials.md#multi-factor-authentication) isn't asked for these factors: your identity provider handles multi-factor authentication for it.
+:::
 
 ### Password policy
 

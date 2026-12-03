@@ -6,10 +6,10 @@ sidebar_position: 10
 The web portal enables users with SFTP To Go credentials to manage files in their designated storage (i.e., their home directory) using a web browser over a secure HTTPS channel.
 
 To access the web portal, first make sure it is enabled: open **Settings** in the dashboard menu and go to **Web portal**. Refer to [Web portal](../getting-started/organization-settings#web-portal).
-Then, log in using your organization's portal login link, which **Web portal** displays under **Portal login link**:
+Then, log in using your organization's portal login link, which **Web portal** displays under **Portal login link**. If your organization uses SSO for credentials, click **Single sign-on** on that first page instead, without a username (refer to [Signing in with SSO](#signing-in-with-sso)). Otherwise:
 
-1. Enter a credentials username
-2. Enter a credentials password or click "Email sign-in code" if the credentials are associated with an email address and the [Magic Code](../getting-started/organization-settings#authentication-methods) authentication method is enabled).
+1. Enter a credentials username and click **Continue**.
+2. Enter a credentials password, or click **Email magic code** if the credentials are associated with an email address and the [Magic Code](../getting-started/organization-settings#authentication-methods) authentication method is enabled.
 3. If MFA is enabled, use an extra factor in the authentication process.
 
 :::note
@@ -17,8 +17,80 @@ Alternatively, use a shortcut from your SFTP To Go dashboard to connect as any u
 :::
 
 :::note
-Credentials associated with email addresses can reset their passwords without contacting an administrator by initiating the "Forgot password" flow.
+Credentials associated with email addresses can reset their passwords without contacting an administrator by initiating the "Forgot password" flow, unless your organization allows only SSO sign-in.
 :::
+
+## Signing in with SSO
+
+If your organization uses [single sign-on (SSO) for credentials](../security/sso-for-credentials.md), you sign in to the web portal with your organization's identity provider.
+
+### The first time: your SSO link
+
+Your administrator sends you a one-time SSO link for your credentials.
+
+1. Open the link. Your browser goes to your identity provider.
+2. Sign in with your identity provider. This links your credentials to your account at your identity provider. It doesn't sign you in to the web portal.
+3. You land on the web portal's sign-in page, which says "Your credentials are linked. Sign in with Single sign-on." Follow the steps in [Every time after that](#every-time-after-that).
+
+   ![The web portal sign-in page after a one-time link, with the notice Your credentials are linked and the Single sign-on button first](../../static/img/sso-credentials-portal-linked.png)
+
+If your organization's web portal sign-in page is off, the page says your credentials are linked and asks you to get the sign-in link from your administrator. If SSO sign-in has been turned off since, the sign-in page says "Single sign-on is not available on this sign-in page right now. Ask your administrator how to sign in."
+
+The link works once and expires 24 hours after your administrator generated it. If it has expired or was already used, the page says so: ask your administrator for a new link.
+
+If your administrator set the link for a specific email address, sign in to your identity provider with that address. If you sign in with a different address, the page says "This SSO link is for a different account at your identity provider."
+
+If the page says "This SSO identity is already linked to different credentials.", your account at your identity provider is already used for another set of credentials: ask your administrator.
+
+### Every time after that
+
+1. Open your organization's portal login link.
+2. Click **Single sign-on**. You don't need to enter your username: your account at your identity provider tells SFTP To Go which credentials are yours. If SSO is the only way to sign in to your organization's web portal, the page doesn't ask for a username at all.
+
+   ![The web portal sign-in page with a Username field and the Continue button and, under Or sign in with, the Single sign-on button](../../static/img/sso-credentials-portal-sign-in.png)
+3. Sign in with your identity provider. The web portal opens, signed in.
+
+If your organization's web portal uses a [custom domain](../how-to-customize-my-service/custom-web-portal.md), your browser passes through SFTP To Go's default web portal address on the way to your identity provider, and returns to your custom domain.
+
+If the page says "This identity is not linked to any credentials. Ask an administrator to set up SSO for your credentials.", you signed in with an identity that isn't linked yet. Use the SSO link your administrator sent you, or ask for one.
+
+If the sign-in page doesn't offer **Single sign-on**, your organization can't use SSO for credentials right now: ask your administrator how to sign in. If it shows only "Sign-in is not available on this page right now. Ask your administrator how to sign in.", no way of signing in is available there.
+
+A sign-in, or a one-time link, can be refused for the email address you use at your identity provider. The page then says so: ask your administrator for help. A link refused this way isn't used up, and still works afterwards.
+
+## Short-lived passwords
+
+SFTP and FTPS clients can't sign in with SSO. When you sign in to the web portal with SSO, the web portal shows what your client needs: the host, the port and your username, and a short-lived password you generate there. A short-lived password doesn't work for signing in to the web portal.
+
+### Connecting an SFTP or FTPS client {#connect-with-sftp-or-ftps}
+
+1. In the web portal, click your avatar at the top-right corner of the screen and select **Connect with SFTP or FTPS**. If your organization allows only one of the two, the item names only that one, such as **Connect with SFTP**.
+
+   ![The web portal's avatar menu with the username, Settings, and Connect with SFTP or FTPS](../../static/img/sso-credentials-connect-menu.png)
+
+2. In the dialog, copy the **Host**, the **SFTP port** or **FTPS port**, and the **Username** into your client, with the copy button next to each. For FTPS, use explicit TLS, in passive mode.
+3. Under **Password**, click **Generate password**. If you are at your organization's limit, the dialog first warns which password generating will revoke, by when it was created: click **Generate** to go ahead.
+4. The new password is shown masked. Copy it with the copy button (or see it with the show button), and paste it into your client. Copy it now: you can't see it again after you close the dialog. Then click **Done**.
+
+   ![The Connect with SFTP or FTPS dialog with an example host, the SFTP and FTPS ports, the username and a newly generated password shown masked, each with a copy button](../../static/img/sso-credentials-connect-dialog.png)
+
+**Connect with SFTP or FTPS** appears only when you sign in to the web portal with SSO, and your organization allows short-lived passwords.
+
+### Managing your short-lived passwords
+
+To see your short-lived passwords, click your avatar at the top-right corner of the screen, click **Settings**, and go to **Short-lived passwords** in **Security**. The list shows, for each password, when it was created, the protocols it works for, when it was last used and when it expires. **Generate password** there works the same way as in the dialog, and **See how to connect** opens the dialog.
+
+![A new short-lived password, shown masked with show and copy buttons, the note to copy it now, and its expiry](../../static/img/sso-credentials-password-shown-once.png)
+
+![The Short-lived passwords list with three passwords for SFTP and FTPS, with Created, Last used and Expires columns and a Revoke button for each, the Generate password button and the limit note](../../static/img/sso-credentials-short-lived-list.png)
+
+Your organization sets how long they last and how many you can have active at once; the web portal shows that number. When you are at the limit, a new password replaces your oldest one.
+
+If your organization doesn't allow short-lived passwords, **Generate password** isn't offered, and the web portal says "Your organization does not allow these credentials to generate short-lived passwords right now. Ask your administrator if you need one." Passwords still listed may already have stopped working.
+
+To stop a password before it expires, click **Revoke** next to it, then **Revoke**. Clients can no longer connect with it. A connection that is already open isn't closed.
+
+When a password expires, sign in to the web portal with SSO and generate a new one.
 
 ## Organizing files and folders
 
