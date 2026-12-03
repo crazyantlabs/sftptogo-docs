@@ -60,21 +60,24 @@ A sign-in, or a one-time link, can be refused for the email address you use at y
 
 ## Short-lived passwords
 
-SFTP and FTPS clients can't sign in with SSO. When you sign in to the web portal with SSO, generate a short-lived password there and use it in your SFTP or FTPS client, with your username and your organization's server address. A short-lived password doesn't work for signing in to the web portal.
+SFTP and FTPS clients can't sign in with SSO. When you sign in to the web portal with SSO, the web portal shows what your client needs: the host, the port and your username, and a short-lived password you generate there. A short-lived password doesn't work for signing in to the web portal.
 
-The web portal shows only the password. Your administrator gives you your username and the server address (the **Host** shown for your credentials in the SFTP To Go dashboard).
+### Connecting an SFTP or FTPS client {#connect-with-sftp-or-ftps}
 
-1. In the web portal, click your avatar at the top-right corner of the screen and click **Settings**.
-2. In **Security**, under **Short-lived passwords**, click **Generate password**.
-3. Optional: In **Name (optional)**, enter a name that tells you where you use it, such as *Laptop*.
-4. If you are at your organization's limit, the dialog warns which password generating will revoke. Click **Generate**.
-5. The new password is shown masked. Use the copy button to copy it (or the show button to see it), and paste it into your SFTP or FTPS client, with your username and the server address. This is your only chance: the password isn't shown again once you close the dialog. Then click **Done**.
+1. In the web portal, click your avatar at the top-right corner of the screen and select **Connect with SFTP or FTPS**. If your organization allows only one of the two, the item names only that one, such as **Connect with SFTP**.
+2. In the dialog, copy the **Host**, the **SFTP port** or **FTPS port**, and the **Username** into your client, with the copy button next to each. For FTPS, use explicit TLS, in passive mode.
+3. Under **Password**, click **Generate password**. If you are at your organization's limit, the dialog first warns which password generating will revoke, by when it was created: click **Generate** to go ahead.
+4. The new password is shown masked. Copy it with the copy button (or see it with the show button), and paste it into your client. Copy it now: you can't see it again after you close the dialog. Then click **Done**.
 
-   ![A generated short-lived password named Office desktop, shown masked with show and copy buttons, the note that it isn't shown again, and its expiry](../../static/img/sso-credentials-password-shown-once.png)
+**Connect with SFTP or FTPS** appears only when you sign in to the web portal with SSO, and your organization allows short-lived passwords.
 
-Your short-lived passwords are listed under **Short-lived passwords**, with their name, the protocols they work for, when they were created, when they were last used and when they expire.
+### Managing your short-lived passwords
 
-![The Short-lived passwords list with three passwords for SFTP and FTPS, with Last used and Expires columns and a Revoke button for each, the Generate password button and the limit note](../../static/img/sso-credentials-short-lived-list.png)
+To see your short-lived passwords, click your avatar at the top-right corner of the screen, click **Settings**, and go to **Short-lived passwords** in **Security**. The list shows, for each password, when it was created, the protocols it works for, when it was last used and when it expires. **Generate password** there works the same way as in the dialog, and **See how to connect** opens the dialog.
+
+![A new short-lived password, shown masked with show and copy buttons, the note to copy it now, and its expiry](../../static/img/sso-credentials-password-shown-once.png)
+
+![The Short-lived passwords list with three passwords for SFTP and FTPS, with Created, Last used and Expires columns and a Revoke button for each, the Generate password button and the limit note](../../static/img/sso-credentials-short-lived-list.png)
 
 Your organization sets how long they last and how many you can have active at once; the web portal shows that number. When you are at the limit, a new password replaces your oldest one.
 
@@ -82,7 +85,7 @@ If your organization doesn't allow short-lived passwords, **Generate password** 
 
 To stop a password before it expires, click **Revoke** next to it, then **Revoke**. Clients can no longer connect with it. A connection that is already open isn't closed.
 
-When a password expires, sign in to the web portal with SSO and generate a new one. **Short-lived passwords** appears only when you sign in with SSO.
+When a password expires, sign in to the web portal with SSO and generate a new one.
 
 ## Organizing files and folders
 

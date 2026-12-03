@@ -109,9 +109,11 @@ If the link wasn't used yet, removing SSO makes it stop working, and the passwor
 
 ## Short-lived passwords {#short-lived-passwords}
 
-SFTP and FTPS clients can't sign in with SSO. Instead, a person signed in to the web portal with SSO generates a short-lived password and uses it in their SFTP or FTPS client, with the credentials' username and your server address. [Generating a short-lived password](../how-to-connect/connect-web-portal.md#short-lived-passwords) walks through it.
+SFTP and FTPS clients can't sign in with SSO. Instead, a person signed in to the web portal with SSO opens **Connect with SFTP or FTPS** from their avatar's menu. The dialog shows the host, the port and the username, each with a copy button, and generates a short-lived password for their client. [Connecting an SFTP or FTPS client](../how-to-connect/connect-web-portal.md#connect-with-sftp-or-ftps) walks through it.
 
-The web portal shows only the password. Give the person the credentials' **Username** and **Host**: you find both on the credentials' panel in the dashboard, in your organization's **Credentials** tab.
+Only a person who signed in to the web portal with SSO sees **Connect with SFTP or FTPS**, and only while your organization allows short-lived passwords. A person who signed in with a password or a magic code doesn't see it.
+
+The dialog lists only the protocols your [inbound network rules](using-inbound-network-rules.md) allow: if no enabled rule allows FTPS, it shows no FTPS port.
 
 Linked credentials connect over SFTP and FTPS in these ways:
 
@@ -152,7 +154,7 @@ If **Password** sign-in is off in your authentication methods, linked credential
 
    ![The Short-lived passwords settings with Allow short-lived passwords turned on, Active passwords per set of credentials set to 5 and Expires after set to 1 hour](../../static/img/sso-credentials-short-lived-limits.png)
 
-When a set of credentials already has as many active passwords as the limit allows, a new password replaces the oldest one, which stops working. The web portal shows the limit, and warns which password a new one will revoke before it is generated.
+When a set of credentials already has as many active passwords as the limit allows, a new password replaces the oldest one, which stops working. The web portal shows the limit, and warns before generating which password a new one will revoke.
 
 Lowering a limit doesn't change passwords already issued: they keep working until they expire or are revoked. The next time a set of credentials generates a password, its oldest active ones are revoked to fit the new limit.
 
