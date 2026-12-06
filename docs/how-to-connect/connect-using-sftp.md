@@ -10,7 +10,7 @@ To connect to your SFTP To Go storage using the SFTP protocol, follow these gene
 3. Copy the host, username, and the password (unless you're using public key authentication) to your SFTP client of choice. Make sure you use the default SFTP port (22) in your connection.
 
 :::note
-If you sign in to the web portal with [single sign-on (SSO)](../security/sso-for-credentials.md), open **Connect with SFTP or FTPS** from your avatar's menu in the web portal: it shows the host, port and username, and generates a [short-lived password](connect-web-portal.md#connect-with-sftp-or-ftps) to use in place of a password. Short-lived passwords work even when your organization turns off password sign-in. You can also connect with an SSH key added to the credentials, if your organization allows **SSH public key** sign-in or allows only SSO.
+If you sign in to the web portal with [single sign-on (SSO)](../security/sso-for-credentials.md), open **Connect with SFTP or FTPS** from your avatar's menu in the web portal. Its **SFTP** tab shows the host, port and username, generates a [short-lived password](connect-web-portal.md#connect-with-sftp-or-ftps) to use in place of a password, and has steps for common apps. Short-lived passwords work even when your organization turns off password sign-in. You can also connect with an SSH key added to the credentials, if your organization allows **SSH public key** sign-in or allows only SSO.
 :::
 
 :::info 

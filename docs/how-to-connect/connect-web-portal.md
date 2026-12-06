@@ -64,15 +64,20 @@ SFTP and FTPS clients can't sign in with SSO. When you sign in to the web portal
 
 ### Connecting an SFTP or FTPS client {#connect-with-sftp-or-ftps}
 
-1. In the web portal, click your avatar at the top-right corner of the screen and select **Connect with SFTP or FTPS**. If your organization allows only one of the two, the item names only that one, such as **Connect with SFTP**.
+1. In the web portal, click your avatar at the top-right corner of the screen and select **Connect with SFTP or FTPS**. If your organization allows only one of the two, the item names only that one, such as **Connect with SFTP**. The **Connect** dialog opens.
 
    ![The web portal's avatar menu with the username, Settings, and Connect with SFTP or FTPS](../../static/img/sso-credentials-connect-menu.png)
 
-2. In the dialog, copy the **Host**, the **SFTP port** or **FTPS port**, and the **Username** into your client, with the copy button next to each. For FTPS, use explicit TLS, in passive mode.
-3. Under **Password**, click **Generate password**. If you are at your organization's limit, the dialog first warns which password generating will revoke, by when it was created: click **Generate** to go ahead.
-4. The new password is shown masked. Copy it with the copy button (or see it with the show button), and paste it into your client. Copy it now: you can't see it again after you close the dialog. Then click **Done**.
+2. Select the tab for your protocol: **SFTP** or **FTPS**. There is one tab for each protocol your organization allows, SFTP first.
+3. Copy the **Host**, the **Port** and the **Username** into your client, with the copy button next to each. Apps that take a single address can use the **Address** line instead. On the **SFTP** tab, if port 22 is blocked on your network, use 2222 or 22000 instead. On the **FTPS** tab, use explicit TLS (FTP over TLS), in passive mode.
+4. Under **Password**, click **Generate password**. If you are at your organization's limit, the dialog first warns which password generating will revoke, by when it was created: click **Generate** to go ahead.
+5. The new password is shown masked. Copy it with the copy button (or see it with the show button), and paste it into your client. Copy it now: you can't see it again after you close the dialog. Then click **Done**.
 
-   ![The Connect with SFTP or FTPS dialog with an example host, the SFTP and FTPS ports, the username and a newly generated password shown masked, each with a copy button](../../static/img/sso-credentials-connect-dialog.png)
+   ![The Connect dialog on its SFTP tab, with an example host, the port, the username, a newly generated password shown masked and the address, each with a copy button](../../static/img/sso-credentials-connect-dialog.png)
+
+For step-by-step help, open **Set up your app** on the tab and choose your app: **FileZilla**, **WinSCP**, **Cyberduck** or **Command line**. The steps use the app's own labels and your host, port and username.
+
+To send the details to someone, or keep them, click **Copy instructions**. It copies the host, port, username and the steps for the app you chose (FileZilla, unless you chose another), as text. It never includes a password.
 
 **Connect with SFTP or FTPS** appears only when you sign in to the web portal with SSO, and your organization allows short-lived passwords.
 

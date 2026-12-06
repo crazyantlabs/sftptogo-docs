@@ -109,11 +109,11 @@ If the link wasn't used yet, removing SSO makes it stop working, and the passwor
 
 ## Short-lived passwords {#short-lived-passwords}
 
-SFTP and FTPS clients can't sign in with SSO. Instead, a person signed in to the web portal with SSO opens **Connect with SFTP or FTPS** from their avatar's menu. The dialog shows the host, the port and the username, each with a copy button, and generates a short-lived password for their client. [Connecting an SFTP or FTPS client](../how-to-connect/connect-web-portal.md#connect-with-sftp-or-ftps) walks through it.
+SFTP and FTPS clients can't sign in with SSO. Instead, a person signed in to the web portal with SSO opens **Connect with SFTP or FTPS** from their avatar's menu. The **Connect** dialog has a tab for each protocol, with the host, the port, the username and the address, each with a copy button. It generates a short-lived password for their client, shows steps for FileZilla, WinSCP, Cyberduck and the command line, and copies the details as text with **Copy instructions**, without the password. [Connecting an SFTP or FTPS client](../how-to-connect/connect-web-portal.md#connect-with-sftp-or-ftps) walks through it.
 
 Only a person who signed in to the web portal with SSO sees **Connect with SFTP or FTPS**, and only while your organization allows short-lived passwords. A person who signed in with a password or a magic code doesn't see it.
 
-The dialog lists only the protocols your [inbound network rules](using-inbound-network-rules.md) allow: if no enabled rule allows FTPS, it shows no FTPS port. If they allow neither SFTP nor FTPS, **Connect with SFTP or FTPS** doesn't appear.
+The dialog lists only the protocols your [inbound network rules](using-inbound-network-rules.md) allow: if no enabled rule allows FTPS, it has no **FTPS** tab. If they allow neither SFTP nor FTPS, **Connect with SFTP or FTPS** doesn't appear.
 
 Linked credentials connect over SFTP and FTPS in these ways:
 
