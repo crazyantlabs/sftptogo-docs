@@ -75,7 +75,7 @@ SFTP and FTPS clients can't sign in with SSO. When you sign in to the web portal
 
    ![The Connect dialog on its SFTP tab, with an example host, the port, the username, a newly generated password shown masked and the address, each with a copy button](../../static/img/sso-credentials-connect-dialog.png)
 
-For step-by-step help, open **Set up your app** on the tab and choose your app: **FileZilla**, **WinSCP**, **Cyberduck** or **Command line**. The steps use the app's own labels and your host, port and username.
+For step-by-step help, open **Set up your app** on the tab and choose your app: **FileZilla**, **WinSCP**, **Cyberduck** or **Command line**. The steps use the app's own labels and your port; the **Command line** steps also include your host and username.
 
 To send the details to someone, or keep them, click **Copy instructions**. It copies the host, port, username and the steps for the app you chose (FileZilla, unless you chose another), as text. It never includes a password.
 
