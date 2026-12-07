@@ -54,6 +54,65 @@ function oneLine(text) {
   return (text || '').trim().replace(/\s*\n\s*/g, ' ');
 }
 
+const LIST_ITEM = /^\s*([-*]|\d+\.)\s+(.*)$/;
+
+// A description as paragraphs and lists, each paragraph and list item on one line.
+function blocks(text) {
+  const result = [];
+  let current = null;
+  for (const line of (text || '').trim().split('\n')) {
+    const item = line.match(LIST_ITEM);
+    if (!line.trim()) current = null;
+    else if (item) {
+      if (!current || current.type !== 'list') result.push((current = { type: 'list', items: [] }));
+      current.items.push(`${item[1]} ${item[2].trim()}`);
+    } else if (current && current.type === 'list' && /^\s/.test(line)) {
+      current.items[current.items.length - 1] += ` ${line.trim()}`;
+    } else if (current && current.type === 'paragraph') current.text += ` ${line.trim()}`;
+    else result.push((current = { type: 'paragraph', text: line.trim() }));
+  }
+  return result;
+}
+
+// A bullet for a field, parameter or option: `lead`, then its description
+// and notes on one line. A list in the description stays a list, indented
+// under the bullet, and the text after it follows as its own paragraph.
+function describedItem(lead, description, notes = [], indent = '') {
+  const all = blocks(description);
+  const firstList = all.findIndex((block) => block.type === 'list');
+  const intro = (firstList === -1 ? all : all.slice(0, firstList)).map((block) => block.text);
+  const rest = firstList === -1 ? [] : all.slice(firstList);
+  const text = [...intro, ...notes].filter(Boolean).join(' ');
+  const lines = [`${indent}${lead}${text ? `: ${text}` : ''}`];
+  const inner = `${indent}  `;
+  for (const block of rest) {
+    if (block.type === 'list') lines.push(...block.items.map((item) => `${inner}${item}`));
+    else lines.push('', `${inner}${block.text}`);
+  }
+  return lines;
+}
+
+// A name for one variant of a union whose variants share a type: its title,
+// the value of a field that tells it apart, or a short description.
+function variantName(variant) {
+  if (variant.title) return variant.title;
+  const tag = Object.entries(variant.properties || {}).find(
+    ([, property]) => property && (property.const !== undefined || (property.enum && property.enum.length === 1)),
+  );
+  if (tag) return `\`${tag[0]}\` \`${tag[1].const !== undefined ? tag[1].const : tag[1].enum[0]}\``;
+  const sentence = oneLine(variant.description).split(/(?<=\.)\s/)[0].replace(/\.$/, '');
+  return sentence && sentence.split(/\s+/).length <= 8 ? sentence : null;
+}
+
+function unionType(variants) {
+  const real = variants.filter((variant) => variant.type !== 'null');
+  const types = real.map(typeOf);
+  const nullable = real.length < variants.length ? ' or null' : '';
+  if (new Set(types).size === types.length) return `${types.join(' or ')}${nullable}`;
+  const names = real.map(variantName);
+  return names.every(Boolean) ? `${names.join(' or ')}${nullable}` : `one of the options below${nullable}`;
+}
+
 function typeOf(input) {
   const schema = withoutNull(input);
   if (!schema) return 'any';
@@ -62,7 +121,7 @@ function typeOf(input) {
   if (schema.type === 'array') return `array of ${typeOf(schema.items)}`;
   if (schema.type) return schema.format ? `${schema.type} (${schema.format})` : schema.type;
   const variants = schema.oneOf || schema.anyOf;
-  if (variants) return variants.map(typeOf).join(' or ');
+  if (variants) return unionType(variants);
   if (schema.properties) return 'object';
   return 'any';
 }
@@ -118,22 +177,20 @@ function fieldList(schema, depth = 0) {
     const variants = target.oneOf || target.anyOf;
     if (!variants) return [];
     return variants.flatMap((variant, index) => [
-      `${indent}- Option ${index + 1}${variant.title ? ` (${variant.title})` : ''}, ${typeOf(variant)}: ${oneLine(variant.description)}`.trimEnd(),
+      ...describedItem(`- Option ${index + 1}${variant.title ? ` (${variant.title})` : ''}, ${typeOf(variant)}`, variant.description, [], indent),
       ...fieldList(variant, depth + 1),
     ]);
   }
   const required = new Set(target.required || []);
   const lines = Object.entries(target.properties || {}).flatMap(([name, property]) => {
     const field = merged(property);
-    const text = [oneLine(field.description), ...constraints(field)].filter(Boolean).join(' ');
-    const line = `${indent}- \`${name}\` (${typeOf(property)}, ${required.has(name) ? 'required' : 'optional'})${text ? `: ${text}` : ''}`;
-    return [line, ...(hasFields(field) ? fieldList(field, depth + 1) : [])];
+    const lead = `- \`${name}\` (${typeOf(property)}, ${required.has(name) ? 'required' : 'optional'})`;
+    return [...describedItem(lead, field.description, constraints(field), indent), ...(hasFields(field) ? fieldList(field, depth + 1) : [])];
   });
   // Properties not named in the schema, such as one entry per rejected field.
   if (isObject(target.additionalProperties)) {
     const extra = merged(target.additionalProperties);
-    const text = [oneLine(extra.description), ...constraints(extra)].filter(Boolean).join(' ');
-    lines.push(`${indent}- Any other property (${typeOf(target.additionalProperties)})${text ? `: ${text}` : ''}`);
+    lines.push(...describedItem(`- Any other property (${typeOf(target.additionalProperties)})`, extra.description, constraints(extra), indent));
     if (hasFields(extra)) lines.push(...fieldList(extra, depth + 1));
   }
   return lines;
@@ -184,8 +241,8 @@ function operationMarkdown({ operation, method, route, server, pageUrl, link }) 
     if (!parameters.length) continue;
     lines.push(`## ${location[0].toUpperCase()}${location.slice(1)} parameters`, '');
     for (const parameter of parameters) {
-      const text = [oneLine(parameter.description), ...constraints(parameter.schema)].filter(Boolean).join(' ');
-      lines.push(`- \`${parameter.name}\` (${typeOf(parameter.schema)}, ${parameter.required ? 'required' : 'optional'})${text ? `: ${text}` : ''}`);
+      const lead = `- \`${parameter.name}\` (${typeOf(parameter.schema)}, ${parameter.required ? 'required' : 'optional'})`;
+      lines.push(...describedItem(lead, parameter.description, constraints(parameter.schema)));
     }
     lines.push('');
   }
@@ -450,3 +507,7 @@ module.exports = function apiMarkdown(context) {
     },
   };
 };
+
+// For the generator's tests.
+module.exports.typeOf = typeOf;
+module.exports.fieldList = fieldList;
