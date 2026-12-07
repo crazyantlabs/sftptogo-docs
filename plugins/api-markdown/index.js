@@ -219,7 +219,6 @@ function isObject(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
-// Whether a field has sub-fields worth listing under it.
 // Whether a copy lists `name` as a field, parameter or header: a line the
 // generator writes as "- `name` (type, …)" or "- `name`: …", never a mention
 // in prose or a bullet in a description.
@@ -228,6 +227,7 @@ function isFieldLine(markdown, name) {
   return new RegExp(`^\\s*- \`${escaped}\`( \\(|:)`, 'm').test(markdown);
 }
 
+// Whether a field has sub-fields worth listing under it.
 function hasFields(field) {
   if (!field) return false;
   const variants = field.oneOf || field.anyOf;
