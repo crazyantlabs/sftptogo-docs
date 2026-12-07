@@ -413,6 +413,35 @@ module.exports = function apiMarkdown(context) {
         throw new Error(`api-markdown: fields shown on a page are missing from its Markdown copy: ${missingFields.join('; ')}.`);
       }
       for (const [slug, markdown] of pages) fs.writeFileSync(markdownCopyPath(path.join(builtDir, slug)), markdown);
+
+      // Each page points to its Markdown copy, so an assistant that opens the
+      // page can find the clean Markdown:
+      //   <link rel="alternate" type="text/markdown" href="https://…/docs/api/<page>.md">
+      for (const slug of pages.keys()) {
+        const htmlFile = path.join(builtDir, slug, 'index.html');
+        const html = fs.readFileSync(htmlFile, 'utf8');
+        const tag = `<link rel="alternate" type="text/markdown" href="${link(slug)}">`;
+        if (!html.includes('</head>')) throw new Error(`api-markdown: ${htmlFile} has no </head> to add the Markdown link to.`);
+        fs.writeFileSync(htmlFile, html.replace('</head>', `${tag}</head>`));
+      }
+
+      // Every built API page must have exactly one Markdown link, and it must
+      // resolve to a Markdown copy in this build.
+      const siteRoot = `${siteConfig.url}${siteConfig.baseUrl}`;
+      const badLinks = [];
+      for (const slug of built) {
+        const html = fs.readFileSync(path.join(builtDir, slug, 'index.html'), 'utf8');
+        const hrefs = [...html.matchAll(/<link rel="alternate" type="text\/markdown" href="([^"]+)">/g)].map((match) => match[1]);
+        if (hrefs.length !== 1) {
+          badLinks.push(`${slug}: ${hrefs.length} Markdown links`);
+          continue;
+        }
+        const target = hrefs[0].startsWith(siteRoot) ? path.join(outDir, hrefs[0].slice(siteRoot.length)) : null;
+        if (!target || !target.endsWith('.md') || !fs.existsSync(target)) badLinks.push(`${slug}: ${hrefs[0]} isn't a Markdown copy in this build`);
+      }
+      if (badLinks.length) {
+        throw new Error(`api-markdown: pages whose Markdown link is missing or broken: ${badLinks.join('; ')}.`);
+      }
     },
   };
 };
