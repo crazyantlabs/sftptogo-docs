@@ -283,6 +283,11 @@ module.exports = function apiMarkdown(context) {
   return {
     name: 'api-markdown',
 
+    // Updates the page's Markdown link after client-side navigation.
+    getClientModules() {
+      return [path.join(__dirname, 'client.js')];
+    },
+
     async postBuild({ outDir }) {
       const spec = yaml.load(fs.readFileSync(path.join(siteDir, SPEC_PATH), 'utf8'));
       const resolve = createResolver(spec);
