@@ -62,10 +62,14 @@ function blocks(text) {
   let current = null;
   for (const line of (text || '').trim().split('\n')) {
     const item = line.match(LIST_ITEM);
+    // As in CommonMark, only a bullet or `1.` can interrupt a paragraph.
+    const startsList = item && (!current || current.type === 'list' || item[1] === '-' || item[1] === '*' || item[1] === '1.');
     if (!line.trim()) current = null;
-    else if (item) {
+    else if (startsList) {
       if (!current || current.type !== 'list') result.push((current = { type: 'list', items: [] }));
-      current.items.push(`${item[1]} ${item[2].trim()}`);
+      // Bullets are written with `*`, so they never join a list of fields
+      // (which use `-`) and never read as one.
+      current.items.push(`${item[1] === '-' ? '*' : item[1]} ${item[2].trim()}`);
     } else if (current && current.type === 'list' && /^\s/.test(line)) {
       current.items[current.items.length - 1] += ` ${line.trim()}`;
     } else if (current && current.type === 'paragraph') current.text += ` ${line.trim()}`;
@@ -92,16 +96,29 @@ function describedItem(lead, description, notes = [], indent = '') {
   return lines;
 }
 
-// A name for one variant of a union whose variants share a type: its title,
-// the value of a field that tells it apart, or a short description.
-function variantName(variant) {
-  if (variant.title) return variant.title;
-  const tag = Object.entries(variant.properties || {}).find(
-    ([, property]) => property && (property.const !== undefined || (property.enum && property.enum.length === 1)),
-  );
-  if (tag) return `\`${tag[0]}\` \`${tag[1].const !== undefined ? tag[1].const : tag[1].enum[0]}\``;
-  const sentence = oneLine(variant.description).split(/(?<=\.)\s/)[0].replace(/\.$/, '');
-  return sentence && sentence.split(/\s+/).length <= 8 ? sentence : null;
+function fixedValue(property) {
+  if (!property) return undefined;
+  if (property.const !== undefined) return property.const;
+  return property.enum && property.enum.length === 1 ? property.enum[0] : undefined;
+}
+
+const distinct = (values) => values.every((value) => value !== undefined && value !== null) && new Set(values).size === values.length;
+
+// Names for the variants of a union whose variants share a type: the value
+// of a field that tells them apart, else their titles, else short
+// descriptions. Null when none of these names every variant uniquely.
+function variantNames(variants) {
+  for (const name of Object.keys(variants[0].properties || {})) {
+    const values = variants.map((variant) => fixedValue((variant.properties || {})[name]));
+    if (distinct(values)) return values.map((value) => `\`${name}\` \`${value}\``);
+  }
+  const titles = variants.map((variant) => variant.title);
+  if (distinct(titles)) return titles;
+  const sentences = variants.map((variant) => {
+    const sentence = oneLine(variant.description).split(/(?<=\.)\s/)[0].replace(/\.$/, '');
+    return sentence && sentence.split(/\s+/).length <= 8 && !/[,()]/.test(sentence) ? sentence : undefined;
+  });
+  return distinct(sentences) ? sentences : null;
 }
 
 function unionType(variants) {
@@ -109,8 +126,10 @@ function unionType(variants) {
   const types = real.map(typeOf);
   const nullable = real.length < variants.length ? ' or null' : '';
   if (new Set(types).size === types.length) return `${types.join(' or ')}${nullable}`;
-  const names = real.map(variantName);
-  return names.every(Boolean) ? `${names.join(' or ')}${nullable}` : `one of the options below${nullable}`;
+  const names = variantNames(real);
+  if (names) return `${names.join(' or ')}${nullable}`;
+  // The options are listed under the field only when they have fields.
+  return real.every(hasFields) ? `one of the options below${nullable}` : `${types.join(' or ')}${nullable}`;
 }
 
 function typeOf(input) {
@@ -201,6 +220,14 @@ function isObject(value) {
 }
 
 // Whether a field has sub-fields worth listing under it.
+// Whether a copy lists `name` as a field, parameter or header: a line the
+// generator writes as "- `name` (type, …)" or "- `name`: …", never a mention
+// in prose or a bullet in a description.
+function isFieldLine(markdown, name) {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`^\\s*- \`${escaped}\`( \\(|:)`, 'm').test(markdown);
+}
+
 function hasFields(field) {
   if (!field) return false;
   const variants = field.oneOf || field.anyOf;
@@ -467,8 +494,7 @@ module.exports = function apiMarkdown(context) {
         const markdown = pages.get(slug);
         for (const name of namesShownOnPage(dir, slug)) {
           // Only a list item counts (a field, parameter or header line), not a mention in prose.
-          const item = new RegExp(`^\\s*- \`${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\``, 'm');
-          if (!item.test(markdown)) missingFields.push(`${slug}: ${name}`);
+          if (!isFieldLine(markdown, name)) missingFields.push(`${slug}: ${name}`);
         }
       }
       if (missingFields.length) {
@@ -511,3 +537,4 @@ module.exports = function apiMarkdown(context) {
 // For the generator's tests.
 module.exports.typeOf = typeOf;
 module.exports.fieldList = fieldList;
+module.exports.isFieldLine = isFieldLine;
