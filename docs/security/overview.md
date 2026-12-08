@@ -31,7 +31,7 @@ Credentials are assigned permissions (full access, read-only, write-only or read
 Data encryption
 ---------
 
-Both control and data channels are encrypted over the wire using the aforementioned protocols. In addition, data is encrypted at rest using server side 256 bit Advanced Encryption Standard (AES-256) on Amazon S3.
+Both control and data channels are encrypted over the wire using the aforementioned protocols. Refer to [Supported SSH and TLS algorithms](./ssh-and-tls-algorithms.md) for the algorithms each server accepts, including post-quantum key exchange for SFTP. In addition, data is encrypted at rest using server side 256 bit Advanced Encryption Standard (AES-256) on Amazon S3.
 
 Access Restriction
 ---------
