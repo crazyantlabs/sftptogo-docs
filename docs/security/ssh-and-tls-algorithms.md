@@ -6,9 +6,9 @@ sidebar_position: 13
 ---
 SFTP To Go servers accept a fixed set of SSH algorithms for SFTP and, where a server accepts FTPS, a fixed set of TLS cipher suites. Use this page to check whether your client can connect to a server, and whether its SFTP connection uses post-quantum key exchange.
 
-There are two kinds of server, and each accepts one of these sets of algorithms:
+Each server runs one security policy, named by its date: 2025-03 or 2018-11. The policy fixes the algorithms the server accepts. The dashboard shows the security policy version on each server's row.
 
-| | [Servers with post-quantum key exchange](#post-quantum-key-exchange) | [Servers with ECDH and Diffie-Hellman key exchange](#ecdh-diffie-hellman-key-exchange) |
+| | [Security policy 2025-03](#security-policy-2025-03) | [Security policy 2018-11](#security-policy-2018-11) |
 | --- | --- | --- |
 | Post-quantum key exchange (ML-KEM) for SFTP | Yes | No |
 | ECDH and Diffie-Hellman key exchange for SFTP | Yes, with SHA-2 | Yes, with SHA-2 and SHA-1 |
@@ -20,23 +20,24 @@ There are two kinds of server, and each accepts one of these sets of algorithms:
 
 1. In the dashboard, click **Settings** and open **Network**.
 2. In the **Servers** list, find the row with the hostname your client connects to. Your credentials show the same hostname in the **Credentials** list.
-3. Read the row's **Security policy** text. It says whether the server offers post-quantum key exchange, and its link opens the matching section of this page.
+3. Read the row's **Security policy**. It shows the server's security policy version, which links to that version's section of this page. A **Post-quantum SFTP** tag marks the servers that offer post-quantum key exchange for SFTP.
+4. Optional: click **Host keys and details** on the row. The **Server details** dialog includes a summary of the security policy.
 
 ## How a connection chooses its algorithms {#how-a-connection-chooses-its-algorithms}
 
 SFTP runs over SSH. For each kind of algorithm, SSH uses the first one in your client's list that the server also accepts. The tables on this page list each algorithm in the server's order, but your client's order decides which one a connection uses.
 
-Post-quantum key exchange applies to SFTP only, on the servers that offer it:
+Post-quantum key exchange applies to SFTP only, on the servers with [security policy 2025-03](#security-policy-2025-03):
 
 - A client that supports one of the ML-KEM hybrid algorithms, and prefers it, gets post-quantum key exchange.
 - A client without ML-KEM support still connects, with ECDH or Diffie-Hellman, if it supports the SHA-2 algorithms the server lists.
 - FTPS uses TLS, not SSH. No server offers post-quantum key exchange for FTPS, so an FTPS session never gets it.
 
-## Servers with post-quantum key exchange {#post-quantum-key-exchange}
+## Security policy 2025-03 {#security-policy-2025-03}
 
-These servers offer three ML-KEM hybrid key exchange algorithms for SFTP. Each combines ML-KEM with an elliptic curve key exchange. They accept no SHA-1 algorithm.
+Servers with this security policy offer three ML-KEM hybrid key exchange algorithms for SFTP. Each combines ML-KEM with an elliptic curve key exchange. They accept no SHA-1 algorithm.
 
-### SSH algorithms for SFTP {#post-quantum-key-exchange-ssh}
+### SSH algorithms for SFTP {#security-policy-2025-03-ssh}
 
 | Key exchange | Type |
 | --- | --- |
@@ -73,9 +74,9 @@ To check the fingerprint of the host key your client receives, refer to [How to 
 | `hmac-sha2-256-etm@openssh.com` |
 | `hmac-sha2-512-etm@openssh.com` |
 
-A client that offers only `ssh-rsa` host key signatures, only SHA-1 MACs, only `diffie-hellman-group14` key exchange, or only the ChaCha20-Poly1305 cipher can't connect to these servers.
+A client that offers only `ssh-rsa` host key signatures, only SHA-1 MACs, only `diffie-hellman-group14` key exchange, or only the ChaCha20-Poly1305 cipher can't connect to a server with this security policy.
 
-### TLS cipher suites for FTPS {#post-quantum-key-exchange-tls}
+### TLS cipher suites for FTPS {#security-policy-2025-03-tls}
 
 Not every server accepts FTPS. Refer to [Connect using FTPS](../how-to-connect/connect-using-ftps.md). The servers that do accept these cipher suites, all with ECDHE key exchange:
 
@@ -90,11 +91,11 @@ Not every server accepts FTPS. Refer to [Connect using FTPS](../how-to-connect/c
 | `TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384` |
 | `TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384` |
 
-## Servers with ECDH and Diffie-Hellman key exchange {#ecdh-diffie-hellman-key-exchange}
+## Security policy 2018-11 {#security-policy-2018-11}
 
-These servers offer ECDH and Diffie-Hellman key exchange for SFTP, and no post-quantum key exchange. They also accept SHA-1 algorithms, ChaCha20-Poly1305, and UMAC, which some older clients need.
+Servers with this security policy offer ECDH and Diffie-Hellman key exchange for SFTP, and no post-quantum key exchange. They also accept SHA-1 algorithms, ChaCha20-Poly1305, and UMAC, which some older clients need.
 
-### SSH algorithms for SFTP {#ecdh-diffie-hellman-key-exchange-ssh}
+### SSH algorithms for SFTP {#security-policy-2018-11-ssh}
 
 | Key exchange | Type |
 | --- | --- |
@@ -140,7 +141,7 @@ To check the fingerprint of the host key your client receives, refer to [How to 
 | `hmac-sha2-512` |
 | `hmac-sha1` |
 
-### TLS cipher suites for FTPS {#ecdh-diffie-hellman-key-exchange-tls}
+### TLS cipher suites for FTPS {#security-policy-2018-11-tls}
 
 Not every server accepts FTPS. Refer to [Connect using FTPS](../how-to-connect/connect-using-ftps.md). The servers that do accept these cipher suites:
 
@@ -191,4 +192,4 @@ Your client must support at least one of the three ML-KEM hybrid algorithms to g
 - **OpenSSH**: version 9.9 adds `mlkem768x25519-sha256`, and from version 10.0 the client uses it by default. Refer to the [OpenSSH 9.9](https://www.openssh.com/txt/release-9.9) and [OpenSSH 10.0](https://www.openssh.com/txt/release-10.0) release notes.
 - **PuTTY**: version 0.83 adds support for ML-KEM. Refer to the [PuTTY change log](https://www.chiark.greenend.org.uk/~sgtatham/putty/changes.html).
 
-For any other client or library, check its release notes for the algorithm names in the [key exchange table](#post-quantum-key-exchange-ssh).
+For any other client or library, check its release notes for the algorithm names in the [security policy 2025-03 key exchange table](#security-policy-2025-03-ssh).
