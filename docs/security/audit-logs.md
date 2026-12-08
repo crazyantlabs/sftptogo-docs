@@ -497,8 +497,7 @@ Each request body is one event wrapped in the HEC envelope:
 {
   "event": { /* the audit log event */ },
   "time": 1716897600.5,
-  "source": "sftptogo",
-  "sourcetype": "audit-logs"
+  "source": "sftptogo"
 }
 ```
 
