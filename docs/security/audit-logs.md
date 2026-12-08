@@ -475,6 +475,7 @@ A CrowdStrike Falcon Next-Gen SIEM destination delivers events to a [HEC / HTTP 
 4. Save the connector. On the connector's page, copy the **API key** right away (the Falcon console shows it only once; if you missed it, generate a new one) and the **API URL**.
 5. In SFTP To Go, paste the **API URL** and the **API key** into the CrowdStrike Falcon Next-Gen SIEM destination form. Paste the API URL as the console shows it, with or without the trailing `/raw`.
 6. Save the destination, then search Next-Gen SIEM for the test event (`Type="audit-logs-streaming.validation"`). Check that its fields, such as `Type`, are extracted and that its time matches when you saved the destination. If they aren't, adjust the connector's parser.
+7. Make sure the destination is **Active**, upload a test file to your storage, and search Next-Gen SIEM for its `file.created` event. Check that `Data.Path` shows the file's path and that the event's time matches the upload.
 
 :::note
 Saving the destination sends one test event to the connector, so it appears in Next-Gen SIEM. Its `Type` is `audit-logs-streaming.validation`, so you can filter it out of your searches.
