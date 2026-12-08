@@ -459,7 +459,7 @@ Tokens are cached and refreshed automatically. The **Client secret** is stored i
 
 Before saving the destination, we exchange your credentials for an access token and POST a single validation event to the DCR ingestion endpoint. If anything is misconfigured — Entra app credentials rejected, missing role assignment, wrong DCR ID, wrong stream name, or stream schema mismatch — the save is rejected with an error explaining what went wrong.
 
-### CrowdStrike Falcon Next-Gen SIEM destination
+### CrowdStrike Falcon Next-Gen SIEM destination {#crowdstrike-falcon-next-gen-siem-destination}
 
 :::info
 This destination is currently in **Beta**. The integration is functional but hasn't been validated end-to-end against a customer environment yet — please report any issues to support.
@@ -469,11 +469,12 @@ A CrowdStrike Falcon Next-Gen SIEM destination delivers events to a [HEC / HTTP 
 
 **Setup**
 
-1. In the Falcon console, go to **Next-Gen SIEM** > **Data onboarding** and open **Data connectors** (some consoles show this as **Data ingestion** > **Data connectors**). Menu names vary between console versions.
+1. In the Falcon console, go to **Next-Gen SIEM** > **Data ingestion** > **Data connectors**. Menu names vary between console versions (some show **Data onboarding** instead of **Data ingestion**).
 2. Click **Add data connector**, select **HEC / HTTP Event Connector**, and click **Configure**.
 3. Enter a name for the connector and select a parser. We recommend creating a custom parser for SFTP To Go events. See the sample parser below.
 4. Save the connector. On the connector's page, copy the **API key** right away (the Falcon console shows it only once; if you missed it, generate a new one) and the **API URL**.
 5. In SFTP To Go, paste the **API URL** and the **API key** into the CrowdStrike Falcon Next-Gen SIEM destination form. Paste the API URL as the console shows it, with or without the trailing `/raw`.
+6. Save the destination, then search Next-Gen SIEM for the test event (`Type="audit-logs-streaming.validation"`). Check that its fields, such as `Type`, are extracted and that its time matches when you saved the destination. If they aren't, adjust the connector's parser.
 
 :::note
 Saving the destination sends one test event to the connector, so it appears in Next-Gen SIEM. Its `Type` is `audit-logs-streaming.validation`, so you can filter it out of your searches.
@@ -483,7 +484,7 @@ Saving the destination sends one test event to the connector, so it appears in N
 
 `POST <your-API-URL>`
 
-SFTP To Go removes a trailing `/raw` from the API URL, since it sends structured events. If the API URL has no path, events are sent to `/services/collector`.
+SFTP To Go removes a trailing `/raw` from the API URL, since it sends structured events, and drops any trailing slash, query string or fragment. If the API URL has no path, events are sent to `/services/collector`.
 
 ```
 Content-Type: application/json
@@ -501,7 +502,7 @@ Each request body is one event wrapped in the HEC envelope:
 }
 ```
 
-The `event` field carries the audit log object whose shape mirrors the [CSV export](#export) above, with `Data` as a nested JSON object. Its `Timestamp` is an ISO 8601 string in UTC (for example, `2024-05-28T12:00:00.500Z`). The `time` field is the same moment in Unix seconds with fractional milliseconds.
+The `event` field carries the audit log object whose shape mirrors the [CSV export](#export) above, with `Data` as a nested JSON object, plus a `TimestampSeconds` field. Its `Timestamp` is an ISO 8601 string in UTC (for example, `2024-05-28T12:00:00.500Z`). The `time` field and `TimestampSeconds` are the same moment in Unix seconds with fractional milliseconds.
 
 **Sample parser**
 
@@ -517,8 +518,9 @@ parseJson()
 
 **Troubleshooting**
 
-- **Invalid credentials** — the connector rejected the test event. Check that you copied the whole API key, and that it belongs to the connector whose API URL you entered: each API key works only with its own connector. If you lost the key, generate a new one for the connector.
+- **Unable to validate credentials** (or **Unable to validate destination credentials** when you edit a destination) — the connector rejected the test event. Check that you copied the whole API key, and that it belongs to the connector whose API URL you entered: each API key works only with its own connector. Also check that you copied the whole API URL, since a wrong path is rejected the same way. If you lost the key, generate a new one for the connector.
 - **API URL must be a valid CrowdStrike URL** — the API URL must start with `https://` and be on `crowdstrike.com`. Copy it from the connector's page in the Falcon console.
+- **API key can't be longer than 505 characters** — the API key can only contain printable ASCII characters other than colons. Copy the key again, without spaces or line breaks around it.
 - **Changing the API URL** — when you edit the destination to point it at a different connector, enter that connector's API key too. You can keep the stored key when you only change the destination name or state.
 
 ### Webhook destination
