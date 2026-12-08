@@ -142,6 +142,7 @@ Unlike the CSV export — where `Data` is stringified to fit a CSV cell — the 
 | Destination | Description |
 |--|--|
 | **Amazon EventBridge** | Stream events to an EventBridge event bus in your AWS account. From there you can fan out to Lambda, Kinesis Data Firehose, S3, CloudWatch, or any other EventBridge target. |
+| **CrowdStrike Falcon Next-Gen SIEM** _(Beta)_ | Stream events to a CrowdStrike Falcon Next-Gen SIEM HEC / HTTP Event Connector. |
 | **Datadog** | Stream events to Datadog Logs via the HTTP intake. Choose your Datadog site (US1, US3, US5, EU, GovCloud, AP1) when you configure the destination. |
 | **Microsoft Sentinel** _(Beta)_ | Stream events to a Log Analytics workspace via the [Azure Monitor Logs Ingestion API](https://learn.microsoft.com/azure/azure-monitor/logs/logs-ingestion-api-overview). Azure public cloud only. |
 | **Splunk Cloud** _(Beta)_ | Stream events to a Splunk HTTP Event Collector (HEC) endpoint. |
@@ -155,6 +156,7 @@ Unlike the CSV export — where `Data` is stringified to fit a CSV cell — the 
 3. Pick a destination type and click **Next**.
 4. Enter a **Destination name** (used to identify the destination in the dashboard) and the provider-specific configuration:
    - **Amazon EventBridge** — provide the **AWS account ID** that owns the event bus, the **Region**, and the **Event bus name**. After you save the destination, SFTP To Go shows the **resource policy** you need to attach to your event bus's **Permissions** tab. See [Amazon EventBridge destination](#amazon-eventbridge-destination) below for details.
+   - **CrowdStrike Falcon Next-Gen SIEM** — provide the **API URL** and the **API key** of your HEC / HTTP Event Connector. We send a test event to the connector to confirm the key is accepted before we save the destination. See [CrowdStrike Falcon Next-Gen SIEM destination](#crowdstrike-falcon-next-gen-siem-destination) below for setup details.
    - **Datadog** — pick your **Datadog site** and paste a Datadog **API key**. We probe the [Datadog validate endpoint](https://docs.datadoghq.com/api/latest/authentication/) to confirm the key is valid before we save the destination.
    - **Microsoft Sentinel** — provide your **Data collection endpoint URL**, **DCR immutable ID**, **Stream name**, **Tenant ID**, **Client ID**, and **Client secret**. We acquire an Azure AD access token and POST a validation event to the data collection rule to confirm everything is wired correctly before saving. See [Microsoft Sentinel destination](#microsoft-sentinel-destination) below for setup details.
    - **Splunk Cloud** — provide your **HEC endpoint** (must start with `https://`) and a **HEC token**. We probe the collector to confirm the token is accepted before we save the destination. See [Splunk Cloud destination](#splunk-cloud-destination) below for details.
@@ -456,6 +458,68 @@ Tokens are cached and refreshed automatically. The **Client secret** is stored i
 **Validation**
 
 Before saving the destination, we exchange your credentials for an access token and POST a single validation event to the DCR ingestion endpoint. If anything is misconfigured — Entra app credentials rejected, missing role assignment, wrong DCR ID, wrong stream name, or stream schema mismatch — the save is rejected with an error explaining what went wrong.
+
+### CrowdStrike Falcon Next-Gen SIEM destination
+
+:::info
+This destination is currently in **Beta**. The integration is functional but hasn't been validated end-to-end against a customer environment yet — please report any issues to support.
+:::
+
+A CrowdStrike Falcon Next-Gen SIEM destination delivers events to a [HEC / HTTP Event Connector](https://developer.crowdstrike.com/ngsiem/data-ingestion/) in your Falcon console, authenticated with the connector's API key.
+
+**Setup**
+
+1. In the Falcon console, go to **Next-Gen SIEM** > **Data onboarding** and open **Data connectors** (some consoles show this as **Data ingestion** > **Data connectors**). Menu names vary between console versions.
+2. Click **Add data connector**, select **HEC / HTTP Event Connector**, and click **Configure**.
+3. Enter a name for the connector and select a parser. We recommend creating a custom parser for SFTP To Go events. See the sample parser below.
+4. Save the connector. On the connector's page, copy the **API key** right away (the Falcon console shows it only once; if you missed it, generate a new one) and the **API URL**.
+5. In SFTP To Go, paste the **API URL** and the **API key** into the CrowdStrike Falcon Next-Gen SIEM destination form. Paste the API URL as the console shows it, with or without the trailing `/raw`.
+
+:::note
+Saving the destination sends one test event to the connector, so it appears in Next-Gen SIEM. Its `Type` is `audit-logs-streaming.validation`, so you can filter it out of your searches.
+:::
+
+**Request shape**
+
+`POST <your-API-URL>`
+
+SFTP To Go removes a trailing `/raw` from the API URL, since it sends structured events. If the API URL has no path, events are sent to `/services/collector`.
+
+```
+Content-Type: application/json
+Authorization: Bearer <your-API-key>
+```
+
+Each request body is one event wrapped in the HEC envelope:
+
+```json
+{
+  "event": { /* the audit log event */ },
+  "time": 1716897600.5,
+  "source": "sftptogo",
+  "sourcetype": "audit-logs"
+}
+```
+
+The `event` field carries the audit log object whose shape mirrors the [CSV export](#export) above, with `Data` as a nested JSON object. Its `Timestamp` is an ISO 8601 string in UTC (for example, `2024-05-28T12:00:00.500Z`). The `time` field is the same moment in Unix seconds with fractional milliseconds.
+
+**Sample parser**
+
+The following parser is a starting point you can adapt, for example to map fields to your own schema. It reads the audit log event's JSON fields and sets `@timestamp` from its `Timestamp`:
+
+```
+parseJson()
+| parseTimestamp(field=Timestamp)
+```
+
+- [`parseJson()`](https://library.humio.com/crowdstrike-query-language/functions-parsejson.html) parses the event into fields such as `Type`, `UserName`, `OriginalIpAddress` and `Data.Path`.
+- [`parseTimestamp()`](https://library.humio.com/crowdstrike-query-language/functions-parsetimestamp.html) reads `Timestamp` in its default ISO 8601 format and sets `@timestamp`.
+
+**Troubleshooting**
+
+- **Invalid credentials** — the connector rejected the test event. Check that you copied the whole API key, and that it belongs to the connector whose API URL you entered: each API key works only with its own connector. If you lost the key, generate a new one for the connector.
+- **API URL must be a valid CrowdStrike URL** — the API URL must start with `https://` and be on `crowdstrike.com`. Copy it from the connector's page in the Falcon console.
+- **Changing the API URL** — when you edit the destination to point it at a different connector, enter that connector's API key too. You can keep the stored key when you only change the destination name or state.
 
 ### Webhook destination
 
