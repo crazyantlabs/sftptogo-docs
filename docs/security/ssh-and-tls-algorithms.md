@@ -20,7 +20,7 @@ There are two kinds of server, and each accepts one of these sets of algorithms:
 
 1. In the dashboard, click **Settings** and open **Network**.
 2. In the **Servers** list, find the row with the hostname your client connects to. Your credentials show the same hostname in the **Credentials** list.
-3. Read the row's security text. It says whether the server offers post-quantum key exchange, and its link opens the matching section of this page.
+3. Read the row's **Security policy** text. It says whether the server offers post-quantum key exchange, and its link opens the matching section of this page.
 
 ## How a connection chooses its algorithms {#how-a-connection-chooses-its-algorithms}
 
@@ -57,6 +57,8 @@ These servers offer three ML-KEM hybrid key exchange algorithms for SFTP. Each c
 | `rsa-sha2-512` | Every server |
 | `rsa-sha2-256` | Every server |
 | `ssh-ed25519` | Servers that have an Ed25519 host key |
+
+To check the fingerprint of the host key your client receives, refer to [How to get my host key and fingerprint](../questions-and-answers/host-public-key-and-fingerprints.md).
 
 | Cipher |
 | --- |
@@ -113,6 +115,8 @@ These servers offer ECDH and Diffie-Hellman key exchange for SFTP, and no post-q
 | `rsa-sha2-256` | Every server |
 | `ssh-rsa` | Every server (RSA signatures with SHA-1) |
 | `ssh-ed25519` | Servers that have an Ed25519 host key |
+
+To check the fingerprint of the host key your client receives, refer to [How to get my host key and fingerprint](../questions-and-answers/host-public-key-and-fingerprints.md).
 
 | Cipher |
 | --- |
