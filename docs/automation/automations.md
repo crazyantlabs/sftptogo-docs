@@ -315,7 +315,7 @@ When the automation runs on a schedule there is no file event to describe, so th
 
 ## Allowing our IP addresses
 
-If a server or endpoint an automation reaches only accepts traffic from known addresses, add ours to its allowlist. Adding every address in the table below always works, and is what **View IP addresses** under **Settings → Connections & keys** in the dashboard lists.
+If a server or endpoint an automation reaches only accepts traffic from known addresses, add ours to its allowlist. Adding every address in the table below always works. It is the same list that **View IP addresses** under **Settings → Connections & keys** in the dashboard shows.
 
 To keep the allowlist shorter, add only the addresses that send the traffic:
 
