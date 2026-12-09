@@ -22,7 +22,7 @@ Each server runs one security policy, named by its date: 2025-03 or 2018-11. The
 2. In the **Servers** list, find the row with the hostname your client connects to. Your credentials show the same hostname in the **Credentials** list.
 3. Read the row's **Security policy**. It shows the server's security policy version, which links to that version's section of this page. A **Post-quantum SFTP** tag marks the servers that offer post-quantum key exchange for SFTP.
 
-   ![The Servers list in the Network section of organization settings, with two servers, their hostnames, protocols, static IPs, and security policy versions 2018-11 and 2025-03, the second tagged Post-quantum SFTP](../../static/img/organization-settings-network-servers.png)
+   ![The Servers list in the Network section of organization settings, with two servers, their server IDs, hostnames, protocols, static IPs, and security policy versions 2018-11 and 2025-03, the second tagged Post-quantum SFTP](../../static/img/organization-settings-network-servers.png)
 
 4. Optional: click **Host keys and details** on the row. The **Server details** dialog includes a summary of the security policy.
 
