@@ -173,6 +173,8 @@ To add a new custom domain:
 
 Organization owners get an email when a domain is verified for the first time, and when its verification fails or times out. While any domain is failed or timed out, owners also get periodic reminders listing those domains until the domains are updated or removed.
 
+Owners can turn these emails off with **Developer notifications** in their [account settings](./account-settings#notifications).
+
 :::info
 SFTP domains can be added with any plan. Additionally, you can point subdomains to your SFTP endpoint without adding them to the domains list. Adding custom domains for use with the web portal is only available with certain plans. Read more about our various plans [here](https://sftptogo.com/pricing).
 :::
