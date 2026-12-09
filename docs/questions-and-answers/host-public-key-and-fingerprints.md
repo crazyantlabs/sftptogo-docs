@@ -18,7 +18,7 @@ Host keys are for SFTP. FTPS presents a TLS certificate, not a host key.
 
    ![The Server details dialog with the server's server ID, hostname, protocols, static IP addresses, SSH host keys with their RSA and ED25519 fingerprints, and its security policy 2025-03 with the Post-quantum SFTP tag and a summary](../../static/img/organization-settings-network-server-details.png)
 
-The **Credentials IP addresses** dialog shows the same host keys. To open it, expand the credentials in the **Credentials** list and click **view IP addresses** next to the host.
+To open the same details from a set of credentials, expand the credentials in the **Credentials** list and click **view server details** next to the host. The **Server details** dialog that opens shows the host's IP addresses and the server's SSH host keys.
 
 Host keys belong to a server, so two servers can have different fingerprints. A custom domain presents the host keys of the server it points to.
 
