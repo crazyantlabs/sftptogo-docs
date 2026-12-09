@@ -169,6 +169,8 @@ For each server, the list shows:
 
 Click a server's row to expand its details: its static IP addresses, its SSH host keys with their fingerprints, its protocols and a summary of its security policy. Refer to [How to get my host key and fingerprint](../questions-and-answers/host-public-key-and-fingerprints.md) to check a fingerprint.
 
+![The Servers list in the Network section of organization settings, with two servers, their server IDs, hostnames, protocols, static IPs, and security policy versions 2018-11 and 2025-03, and the 2025-03 server's row expanded to show its details, SSH host keys, and security policy summary](../../static/img/organization-settings-network-servers.png)
+
 If your organization's region has one server, the list shows one row.
 
 #### Changing the default server

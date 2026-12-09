@@ -12,11 +12,9 @@ Host keys are for SFTP. FTPS presents a TLS certificate, not a host key.
 1. In the dashboard, click **Settings** and open **Network**.
 2. In the [**Servers**](../getting-started/organization-settings.md#servers) list, find the row with the hostname your client connects to, and click the row to expand its details.
 
-   ![The Servers list in the Network section of organization settings, with two servers, their server IDs, hostnames, protocols, static IPs, and security policy versions 2018-11 and 2025-03, the second tagged Post-quantum SFTP](../../static/img/organization-settings-network-servers.png)
-
 3. In the server's details, read **SSH host keys**. It lists each host key's type, for example RSA or ED25519, and its SHA256 fingerprint. Click a fingerprint to copy it.
 
-   ![A server's expanded details with its server ID, hostname, protocols, static IP addresses, SSH host keys with their RSA and ED25519 fingerprints, and its security policy 2025-03 with the Post-quantum SFTP tag and a summary](../../static/img/organization-settings-network-server-details.png)
+   ![The Servers list in the Network section of organization settings, with two servers, their server IDs, hostnames, protocols, static IPs, and security policy versions 2018-11 and 2025-03, and the 2025-03 server's row expanded to show its details, SSH host keys, and security policy summary](../../static/img/organization-settings-network-servers.png)
 
 To open the same details from a set of credentials, expand the credentials in the **Credentials** list and click **view server details** next to the host. The **Server details** dialog that opens shows the host's IP addresses and the server's SSH host keys.
 
