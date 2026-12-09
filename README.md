@@ -37,6 +37,17 @@ $ yarn build
 
 This command generates static content into the `build` directory and can be served using any static contents hosting service.
 
+Like `yarn start`, it reads `URL`, `BASE_PATH`, `SEGMENT_WRITE_KEY` and the `ALGOLIASEARCH_*` variables from the environment or a `.env` file (see `.env.example`). Any non-empty value works locally; CI builds with `URL=https://sftptogo.com`, `BASE_PATH=docs/` and placeholders for the rest.
+
+### API reference
+
+The API reference at `/docs/api/` is generated from the bundled OpenAPI spec of the Management API, `static/openapi/management.yaml`, every time the site is built: `yarn build` and `yarn start` run `yarn gen-api-docs` first. The generated pages in `api/` are not committed (`.gitignore` lists them) and are never edited by hand: to change one, fix the spec. To update the reference:
+
+1. Bundle the spec in the api repo (`npm run openapi-bundle`) and copy the bundle over `static/openapi/management.yaml`.
+2. Commit the spec. To look at the pages first, run `yarn start`, or `yarn gen-api-docs` on its own (it needs the same environment as `yarn build`).
+
+`yarn gen-api-docs` renders the introduction with `scripts/api-info-page.mustache` (served at `/docs/api/introduction`, ending with links to Authentication, Errors and Pagination) and operation pages through `scripts/api-page-markdown.js`, which adds a box with a link to the pricing page when an operation has an `x-plan` extension in the spec, points list operations at Pagination, and ends each page with a link to Errors. It then runs `scripts/postprocess-api-docs.js`, which points each operation's Authorization box at the Authentication page, empties the request panel's pre-filled example values (so nothing is sent unless the reader types it), and strips Markdown from page descriptions. At build time, `plugins/api-markdown` writes a Markdown copy of every API page, served at `<page URL>.md` (for example `/docs/api/list-credentials.md`), from the same sources. `api/authentication.mdx`, `api/errors.mdx` and `api/pagination.mdx` are written by hand, committed, and survive regeneration (the generation step fails if one is missing or named like generated output); `sidebarsApi.js` places them after the introduction.
+
 ### Deployment
 
 This site is deployed when merged to upstream main branch using GitHub actions.
