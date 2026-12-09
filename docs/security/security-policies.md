@@ -1,10 +1,10 @@
 ---
-sidebar_label: 'SSH and TLS algorithms'
-title: 'Supported SSH and TLS algorithms'
-description: 'The SSH key exchange, host key, cipher, and MAC algorithms and the TLS cipher suites each SFTP To Go server accepts, and how to check what your client negotiates.'
+sidebar_label: 'Security policies'
+title: 'Security policies'
+description: 'The SSH algorithms and TLS cipher suites each SFTP To Go server accepts, the TLS versions for HTTPS, and how to check what your client negotiates.'
 sidebar_position: 13
 ---
-SFTP To Go servers accept a fixed set of SSH algorithms for SFTP and, where a server accepts FTPS, a fixed set of TLS cipher suites. Use this page to check whether your client can connect to a server, and whether its SFTP connection uses post-quantum key exchange.
+SFTP To Go servers accept a fixed set of SSH algorithms for SFTP and, where a server accepts FTPS, a fixed set of TLS cipher suites. Use this page to check whether your client can connect to a server, and whether its SFTP connection uses post-quantum key exchange. For the web portal, the dashboard, and the API, refer to [HTTPS](#https).
 
 Each server runs one security policy, named by its date: 2025-03 or 2018-11. The policy fixes the algorithms the server accepts. The dashboard shows the security policy version on each server's row.
 
@@ -159,6 +159,20 @@ Not every server accepts FTPS. Refer to [Connect using FTPS](../how-to-connect/c
 | `TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256` |
 | `TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384` |
 | `TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384` |
+
+## HTTPS: web portal, dashboard, and API {#https}
+
+Clients connect to the [web portal](../how-to-connect/connect-web-portal.md), the dashboard, and the SFTP To Go API with TLS 1.3 or TLS 1.2. The security policies on this page apply to SFTP and FTPS only.
+
+| Endpoint | Hostname | TLS versions |
+| --- | --- | --- |
+| Web portal | `portal.sftptogo.com`, and your [web portal domain](../getting-started/organization-settings.md#domains) | TLS 1.3, TLS 1.2 |
+| Dashboard | `sftptogo.com` | TLS 1.3, TLS 1.2 |
+| API | `api.sftptogo.com` | TLS 1.3, TLS 1.2 |
+
+- The web portal, including your web portal domain, and the API are configured with TLS 1.2 as their minimum version.
+- For example, the OpenSSL client negotiates `TLS_AES_128_GCM_SHA256` with X25519 key exchange over TLS 1.3, and `ECDHE-RSA-AES128-GCM-SHA256` with X25519 key exchange over TLS 1.2. Your client's cipher suite depends on what it offers.
+- Files you upload or download in the web portal travel directly between your browser and Amazon S3 over HTTPS, which accepts TLS 1.3.
 
 ## Checking what your client negotiates {#checking-what-your-client-negotiates}
 

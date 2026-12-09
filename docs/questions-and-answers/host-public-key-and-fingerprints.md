@@ -36,7 +36,7 @@ Are you sure you want to continue connecting (yes/no/[fingerprint])?
 2. If they match, accept the key. Your client stores it and checks it on every later connection.
 3. If they don't match, don't accept the key and don't enter your password.
 
-A server can have more than one host key, and your client shows one of them. Which one depends on the host key algorithms your client prefers. Refer to [Supported SSH and TLS algorithms](../security/ssh-and-tls-algorithms.md) for the host key algorithms each server offers.
+A server can have more than one host key, and your client shows one of them. Which one depends on the host key algorithms your client prefers. Refer to [Security policies](../security/security-policies.md) for the host key algorithms each server offers.
 
 ### What a mismatch means {#mismatch}
 
