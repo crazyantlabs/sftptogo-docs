@@ -31,7 +31,7 @@ Each server runs one security policy, named by its date: 2025-03 or 2018-11. The
 
 SFTP runs over SSH. For each kind of algorithm, SSH uses the first one in your client's list that the server also accepts. The tables on this page list each algorithm in the server's order, but your client's order decides which one a connection uses.
 
-Post-quantum key exchange applies to SFTP only, on the servers with [security policy 2025-03](#security-policy-2025-03):
+On the SFTP and FTPS servers, post-quantum key exchange applies to SFTP only, on the servers with [security policy 2025-03](#security-policy-2025-03):
 
 - A client that supports one of the ML-KEM hybrid algorithms, and prefers it, gets post-quantum key exchange.
 - A client without ML-KEM support still connects, with ECDH or Diffie-Hellman, if it supports the SHA-2 algorithms the server lists.
@@ -162,16 +162,16 @@ Not every server accepts FTPS. Refer to [Connect using FTPS](../how-to-connect/c
 
 ## HTTPS: web portal, dashboard, and API {#https}
 
-Clients connect to the [web portal](../how-to-connect/connect-web-portal.md), the dashboard, and the SFTP To Go API with TLS 1.3 or TLS 1.2. The security policies on this page apply to SFTP and FTPS only.
+Clients connect to the [web portal](../how-to-connect/connect-web-portal.md), the dashboard, and the SFTP To Go API with TLS 1.3 or TLS 1.2. All three refuse TLS 1.1. The security policies on this page apply to SFTP and FTPS only.
 
-| Endpoint | Hostname | TLS versions |
-| --- | --- | --- |
-| Web portal | `portal.sftptogo.com`, and your [web portal domain](../getting-started/organization-settings.md#domains) | TLS 1.3, TLS 1.2 |
-| Dashboard | `sftptogo.com` | TLS 1.3, TLS 1.2 |
-| API | `api.sftptogo.com` | TLS 1.3, TLS 1.2 |
+| Endpoint | Hostname | TLS versions | Post-quantum key exchange |
+| --- | --- | --- | --- |
+| Web portal | `portal.sftptogo.com` | TLS 1.3, TLS 1.2 | Yes, with TLS 1.3 (`X25519MLKEM768`) |
+| Dashboard | `sftptogo.com` | TLS 1.3, TLS 1.2 | Yes, with TLS 1.3 (`X25519MLKEM768`) |
+| API | `api.sftptogo.com` | TLS 1.3, TLS 1.2 | No: TLS 1.3 connections use X25519 key exchange |
 
-- The web portal, including your web portal domain, and the API are configured with TLS 1.2 as their minimum version.
-- For example, the OpenSSL client negotiates `TLS_AES_128_GCM_SHA256` with X25519 key exchange over TLS 1.3, and `ECDHE-RSA-AES128-GCM-SHA256` with X25519 key exchange over TLS 1.2. Your client's cipher suite depends on what it offers.
+- A browser or client that supports the `X25519MLKEM768` hybrid key exchange gets post-quantum key exchange with the web portal and the dashboard over TLS 1.3. A client without it connects with X25519 key exchange.
+- Your [web portal domain](../getting-started/organization-settings.md#domains) is served the same way as `portal.sftptogo.com`.
 - Files you upload or download in the web portal travel directly between your browser and Amazon S3 over HTTPS, which accepts TLS 1.3.
 
 ## Checking what your client negotiates {#checking-what-your-client-negotiates}
