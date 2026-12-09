@@ -25,7 +25,7 @@ Each server runs one security policy, named by its date: 2025-03 or 2018-11. The
 
    ![The Servers list in the Network section of organization settings, with two servers, their server IDs, hostnames, protocols, static IPs, and security policy versions 2018-11 and 2025-03, the second tagged Post-quantum SFTP](../../static/img/organization-settings-network-servers.png)
 
-4. Optional: click **Host keys and details** on the row. The **Server details** dialog includes a summary of the security policy.
+4. Optional: click the row to expand the server's details, including a summary of its security policy. Refer to [Servers](../getting-started/organization-settings.md#servers).
 
 ## How a connection chooses its algorithms {#how-a-connection-chooses-its-algorithms}
 

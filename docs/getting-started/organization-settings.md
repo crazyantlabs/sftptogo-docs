@@ -28,7 +28,7 @@ The sections, in the order the sidebar lists them:
 | [Security](#security) | Authentication methods, multi-factor authentication, password policy and sharing policy |
 | [Data protection](#data-protection) | Malware protection |
 | [Audit logs](#audit-logs) | Viewing, exporting and streaming audit logs |
-| [Network](#network) | Domains and inbound rules |
+| [Network](#network) | Servers, domains and inbound rules |
 | [Connections & keys](#connections-and-keys) | Connections, outbound IP addresses and encryption keys |
 | [Web portal](#web-portal) | The portal login link, public business information and branding |
 | [Usage](#usage) | Your usage metrics |
@@ -153,9 +153,44 @@ Refer to [Audit logs](../security/audit-logs.md) for the events they record.
 
 ## Network {#network}
 
-The **Network** section holds your custom domains and your organization's inbound rules.
+The **Network** section includes your organization's servers, your custom domains and your organization's inbound rules.
 
-### Domains
+### Servers {#servers}
+
+The **Servers** list shows the servers your organization's credentials can connect to. Every listed server accepts your existing SFTP and FTPS credentials. Test a server before you make it the default.
+
+For each server, the list shows:
+
+* **Server ID** and **Hostname**.
+* **Protocols**: SFTP, and FTPS where the server accepts it.
+* **Static IPs**: the addresses to allow in your outbound firewall rules. Refer to [Using static IPs](../security/using-static-ips.md).
+* **Security policy**: the server's security policy version, linked to the algorithms it accepts in [Security policies](../security/security-policies.md). A **Post-quantum SFTP** tag marks the servers that offer post-quantum key exchange for SFTP.
+* A **Default** badge on your organization's default server.
+
+Click a server's row to expand its details: its static IP addresses, its SSH host keys with their fingerprints, its protocols and a summary of its security policy. Refer to [How to get my host key and fingerprint](../questions-and-answers/host-public-key-and-fingerprints.md) to check a fingerprint.
+
+If your organization's region has one server, the list shows one row.
+
+#### Changing the default server
+
+Only an owner of the organization can change the default server.
+
+1. In **Organization settings**, open **Network**.
+2. In the **Servers** list, click **Make default** on the server's row.
+3. Read the confirmation, and click **Make default**.
+
+After the change:
+
+* Your credentials show the new server's hostname, and so do credentials you add.
+* Every server keeps accepting your credentials, so a client that still connects to the earlier hostname keeps working.
+* If your organization uses the Heroku add-on, your app's `SFTPTOGO_URL` config var changes to the new hostname, which restarts the app.
+* Custom domains aren't changed.
+
+To change it back, make the earlier server the default again, at any time.
+
+Each SFTP / FTPS custom domain points to a server of its own. To change it, open the domain's details in [Domains](#domains), select a server under **Server** and click **Change server**. Then update the domain's CNAME record at your DNS provider if the dashboard asks you to.
+
+### Domains {#domains}
 
 Custom domains allow you to customize and brand your SFTP To Go endpoints for both SFTP / FTPS and web portal access.
 
