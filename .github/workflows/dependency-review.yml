@@ -16,3 +16,9 @@ jobs:
         uses: actions/checkout@v7
       - name: Dependency Review
         uses: actions/dependency-review-action@v5
+        with:
+          # @faker-js/faker 5.5.3 comes in through docusaurus-theme-openapi-docs ->
+          # postman-collection, which pins it. It runs only at build time on our own
+          # spec and never calls the affected helpers.fake. Remove this once
+          # postman-collection ships faker 10.5.0 or later.
+          allow-ghsas: GHSA-qxc2-j82w-r537
