@@ -168,9 +168,9 @@ Clients connect to the [web portal](../how-to-connect/connect-web-portal.md), th
 | --- | --- | --- | --- |
 | Web portal | `portal.sftptogo.com` | TLS 1.3, TLS 1.2 | Yes, with TLS 1.3 (`X25519MLKEM768`) |
 | Dashboard | `sftptogo.com` | TLS 1.3, TLS 1.2 | Yes, with TLS 1.3 (`X25519MLKEM768`) |
-| API | `api.sftptogo.com` | TLS 1.3, TLS 1.2 | No: TLS 1.3 connections use X25519 key exchange |
+| API | `api.sftptogo.com` | TLS 1.3, TLS 1.2 | Yes, with TLS 1.3 (`X25519MLKEM768`) |
 
-- A browser or client that supports the `X25519MLKEM768` hybrid key exchange gets post-quantum key exchange with the web portal and the dashboard over TLS 1.3. A client without it connects with X25519 key exchange.
+- A browser or client that supports the `X25519MLKEM768` hybrid key exchange gets post-quantum key exchange with the web portal, the dashboard, and the API over TLS 1.3. A client without it connects with X25519 key exchange.
 - Your [web portal domain](../getting-started/organization-settings.md#domains) is served the same way as `portal.sftptogo.com`.
 - Files you upload or download in the web portal travel directly between your browser and Amazon S3 over HTTPS. Amazon S3 accepts TLS 1.3 with `X25519MLKEM768`, so a browser that supports it gets post-quantum key exchange for these transfers too.
 
