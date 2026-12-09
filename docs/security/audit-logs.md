@@ -10,21 +10,23 @@ SFTP To Go's audit logs keep track of all the activities happening in your stora
 Logs are retained for a certain period, depending on your organization's subscription plan.
 :::
 
-To inspect your audit logs, click your organization's [settings tab](../getting-started/organization-settings#audit-logs) and then click View audit logs to open the audit logs dialog. 
+To inspect your audit logs, open **Settings** in the dashboard menu and go to [**Audit logs**](../getting-started/organization-settings#audit-logs). The section lists the entries, latest first, in your timezone. Use the filters above the table (**Username**, **Principal ID**, **Session ID**, **IP address**, **Type** and **Timestamp**) to narrow them down. Click an entry to expand its details.
 
-The logs are sorted in a descending order (latest activity to earliest activity), in your timezone. You can filter the logs by timestamp range, Username or session ID.
+![The Audit logs section of organization settings, with the filters above the table of audit log entries](../../static/img/organization-settings-audit-logs.png)
+
+To see the audit logs of one set of credentials or one share link, open the **...** menu on its row in **Credentials** or **Share links** and select **View audit logs**. The **Audit logs** section opens filtered to it.
 
 :::tip
-Expand an event and click the Username or Session ID links to quickly filter for the same username or session ID.
+In an expanded entry, click the **Username**, **Principal ID** or **Session ID** value to filter the list by it.
 :::
 
 ## Exporting Audit Logs {#export}
 
-To export audit logs to your SFTP To Go storage, click your organization's [Settings tab](../getting-started/organization-settings#audit-logs), and scroll to Export Audit Logs. Choose the time range you want and click Export to CSV to generate the files. Note that the time range is based on your local time.
+To export audit logs to your SFTP To Go storage, open **Settings** in the dashboard menu, go to [**Audit logs**](../getting-started/organization-settings#audit-logs), and find **Export audit logs** below the table. Choose the time range you want and click Export to CSV to generate the files. Note that the time range is based on your local time.
 
 The audit data will be saved as CSV files under the /audit-logs folder in your storage, where you can access, download, or process them as needed. You will get an email notification when the process is complete. 
 
-To automate exports and processing, use SFTP To Go’s APIs to trigger audit log exports programmatically. You can also set up a webhook to notify your system whenever a new file is uploaded to the /audit-logs/ folder, allowing you to kick off downstream processing or archiving workflows.
+To automate exports and processing, use SFTP To Go’s APIs to trigger audit log exports programmatically. You can also set up an [automation](../automation/automations.md) to notify your system whenever a new file is uploaded to the /audit-logs/ folder, allowing you to kick off downstream processing or archiving workflows.
 
 CSV file structure:
 
@@ -43,7 +45,7 @@ CSV file structure:
 |Data	| JSON object of the event data|
 
 
-If you need to inspect S3 access logs (for direct S3 access), please reach out to our support and we'll provide you with the logs you need. Note that webhooks trigger for activities performed by direct S3 requests as well.
+If you need to inspect S3 access logs (for direct S3 access), please reach out to our support and we'll provide you with the logs you need. Note that automations and webhooks trigger for activities performed by direct S3 requests as well.
 
 ## Event types {#event-types}
 
@@ -58,7 +60,7 @@ Every event carries a principal type identifying who or what caused it. Activity
 | Team members | `organization.member.invited`, `organization.member.joined` (invitation accepted), `organization.member.role.updated`, `organization.member.removed`, `organization.member.left`. Member events include the affected member's name and email |
 | Credential management | `user.created`, `user.updated`, `user.deleted`, `user.activated`, `user.deactivated`, `user.password.updated` (rotated by an admin — recorded alongside the credential's own `user.password-updated`), `user.aws-credentials.rotated`, `user.ssh-public-key.added`, `user.ssh-public-key.removed`, `user.mfa-factor.added`, `user.mfa-factor.updated`, `user.mfa-factor.removed` |
 | Share links and web portal | `share-link.created`, `share-link.updated`, `share-link.deleted`, `organization.portal-link.activated` and `organization.portal-link.deactivated` (web portal turned on or off) |
-| Webhooks | `webhook.created`, `webhook.updated`, `webhook.deleted`, `webhook.paused` (by an admin, or automatically after consecutive delivery failures), `webhook.resumed`, `webhook.tested`, `webhook.secret.rotated`, `webhook.delivery.resent`, `webhook.delivery.failed` |
+| Webhooks | `webhook.created`, `webhook.updated`, `webhook.deleted`, `webhook.paused` (by an admin, or automatically after consecutive delivery failures), `webhook.resumed`, `webhook.tested`, `webhook.secret.rotated`, `webhook.delivery.resent`, `webhook.delivery.failed`, `webhook.migrated` (a webhook was [migrated to an automation](../automation/using-webhook-notifications-to-trigger-processes.md#migrating-a-webhook-to-an-automation); one event covers both the new automation and the paused webhook, with no separate `automation.created` or `webhook.paused`) |
 | Domains | `domain.created`, `domain.updated`, `domain.deleted` |
 | Audit logs | `audit-logs.export-requested` (the `Data` includes the requested `StartDate` and `EndDate`), `audit-logs.export-uploaded`, `audit-logs.streaming-destination.created`, `audit-logs.streaming-destination.updated`, `audit-logs.streaming-destination.deleted`, `audit-logs.streaming-destination.failed` |
 | Connections | `connection.created`, `connection.updated`, `connection.deleted`, `connection.tested` (every test, whether or not it passed; the `Data` records the type, the server or bucket, the outcome and, for SFTP, the host key fingerprint, never the folder listing). The created, updated and deleted events also record, for an SFTP connection that signs in with a key, the fingerprint of that key as `KeyFingerprint`. `connection.disabled` is recorded when a connection is taken out of service after ten failed uses in a row or a changed host key; it names the automation that hit the failure, and its `Data` includes the `Reason` and the number of consecutive failures. Passwords, keys and secrets are never included |
@@ -148,7 +150,7 @@ Unlike the CSV export — where `Data` is stringified to fit a CSV cell — the 
 
 ### Add a streaming destination
 
-1. Go to your organization's [**Settings** tab](../getting-started/organization-settings#audit-logs) and scroll to the **Stream audit logs** section.
+1. Open **Settings** in the dashboard menu, go to [**Audit logs**](../getting-started/organization-settings#audit-logs), and find **Stream audit logs** below the table.
 2. Click **Add destination**.
 3. Pick a destination type and click **Next**.
 4. Enter a **Destination name** (used to identify the destination in the dashboard) and the provider-specific configuration:
