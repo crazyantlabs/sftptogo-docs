@@ -315,12 +315,12 @@ When the automation runs on a schedule there is no file event to describe, so th
 
 ## Allowing our IP addresses
 
-If a server or endpoint an automation reaches only accepts traffic from known addresses, add ours to its allowlist.
+If a server or endpoint an automation reaches only accepts traffic from known addresses, add ours to its allowlist. Adding every address in the table below always works, and is what **View IP addresses** under **Settings → Connections & keys** in the dashboard lists.
 
-* Everything that reaches a [connection](./connections) (copying or moving files to or from it, and testing it) comes from the addresses of the region your storage is in. Files sent to or fetched from a connection are transferred from that region, directly to or from the server, without passing through any of our other regions.
-* Requests from the [Send webhook request](#send-webhook-request), [Send Slack message](#send-slack-message) and [Send Microsoft Teams message](#send-microsoft-teams-message) actions come from the Virginia, US East addresses, whatever region your storage is in.
+To keep the allowlist shorter, add only the addresses that send the traffic:
 
-Adding every address in the table always works, and is what **View IP addresses** under **Settings → Connections & keys** in the dashboard suggests. To keep the allowlist shorter, add all the addresses of your storage's region for a connection's server, and all the Virginia, US East addresses for a webhook, Slack or Microsoft Teams endpoint.
+* Everything that reaches a [connection](./connections) (copying or moving files to or from it, and testing it) comes from the addresses of the region your storage is in, so all of that region's addresses are enough for a connection's server. Files sent to or fetched from a connection are transferred from that region, directly to or from the server, without passing through any of our other regions.
+* Requests from the [Send webhook request](#send-webhook-request), [Send Slack message](#send-slack-message) and [Send Microsoft Teams message](#send-microsoft-teams-message) actions come from the Virginia, US East addresses, whatever region your storage is in, so all of the Virginia, US East addresses are enough for a webhook, Slack or Microsoft Teams endpoint.
 
 | Region | Addresses |
 | --- | --- |
