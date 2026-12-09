@@ -14,7 +14,8 @@ Each server runs one security policy, named by its date: 2025-03 or 2018-11. The
 | ECDH and Diffie-Hellman key exchange for SFTP | Yes, with SHA-2 | Yes, with SHA-2 and SHA-1 |
 | SHA-1 algorithms (`ssh-rsa` signatures, `hmac-sha1`, `diffie-hellman-group14-sha1`) | Not accepted | Accepted |
 | ChaCha20-Poly1305 and UMAC | Not accepted | Accepted |
-| Post-quantum key exchange for FTPS | No | No |
+| FTPS: TLS version and cipher suites | TLS 1.2, ECDHE with RSA | TLS 1.2, ECDHE with RSA (the same suites) |
+| Post-quantum key exchange for FTPS | No: it needs TLS 1.3, which the FTPS servers don't offer | No: it needs TLS 1.3, which the FTPS servers don't offer |
 
 ## Finding which server you connect to {#finding-your-server}
 
@@ -34,7 +35,7 @@ Post-quantum key exchange applies to SFTP only, on the servers with [security po
 
 - A client that supports one of the ML-KEM hybrid algorithms, and prefers it, gets post-quantum key exchange.
 - A client without ML-KEM support still connects, with ECDH or Diffie-Hellman, if it supports the SHA-2 algorithms the server lists.
-- FTPS uses TLS, not SSH. No server offers post-quantum key exchange for FTPS, so an FTPS session never gets it.
+- FTPS uses TLS, not SSH. Post-quantum key exchange in TLS needs TLS 1.3, and the FTPS servers use TLS 1.2 only, so an FTPS session never gets it.
 
 ## Security policy 2025-03 {#security-policy-2025-03}
 
@@ -81,17 +82,17 @@ A client that offers only `ssh-rsa` host key signatures, only SHA-1 MACs, only `
 
 ### TLS cipher suites for FTPS {#security-policy-2025-03-tls}
 
-Not every server accepts FTPS. Refer to [Connect using FTPS](../how-to-connect/connect-using-ftps.md). The servers that do accept these cipher suites, all with ECDHE key exchange:
+Not every server accepts FTPS. Refer to [Connect using FTPS](../how-to-connect/connect-using-ftps.md). The servers that do accept FTPS:
+
+- Use TLS 1.2 only. They refuse TLS 1.1 and TLS 1.3.
+- Present an RSA certificate, so a connection uses an ECDHE key exchange with RSA authentication.
+- Accept the same cipher suites under security policies 2025-03 and 2018-11.
 
 | Cipher suite |
 | --- |
-| `TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256` |
 | `TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256` |
-| `TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256` |
 | `TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256` |
-| `TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384` |
 | `TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384` |
-| `TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384` |
 | `TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384` |
 
 ## Security policy 2018-11 {#security-policy-2018-11}
@@ -146,20 +147,18 @@ To check the fingerprint of the host key your client receives, refer to [How to 
 
 ### TLS cipher suites for FTPS {#security-policy-2018-11-tls}
 
-Not every server accepts FTPS. Refer to [Connect using FTPS](../how-to-connect/connect-using-ftps.md). The servers that do accept these cipher suites:
+Not every server accepts FTPS. Refer to [Connect using FTPS](../how-to-connect/connect-using-ftps.md). The servers that do accept FTPS:
 
-| Cipher suite | Key exchange |
-| --- | --- |
-| `TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256` | ECDHE |
-| `TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256` | ECDHE |
-| `TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256` | ECDHE |
-| `TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256` | ECDHE |
-| `TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384` | ECDHE |
-| `TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384` | ECDHE |
-| `TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384` | ECDHE |
-| `TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384` | ECDHE |
-| `TLS_RSA_WITH_AES_128_CBC_SHA256` | Static RSA, without forward secrecy |
-| `TLS_RSA_WITH_AES_256_CBC_SHA256` | Static RSA, without forward secrecy |
+- Use TLS 1.2 only. They refuse TLS 1.1 and TLS 1.3.
+- Present an RSA certificate, so a connection uses an ECDHE key exchange with RSA authentication.
+- Accept the same cipher suites under security policies 2025-03 and 2018-11.
+
+| Cipher suite |
+| --- |
+| `TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256` |
+| `TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256` |
+| `TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384` |
+| `TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384` |
 
 ## Checking what your client negotiates {#checking-what-your-client-negotiates}
 
