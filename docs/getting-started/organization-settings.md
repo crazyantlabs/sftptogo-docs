@@ -241,7 +241,7 @@ Saved servers and storage that automations copy files to: a partner's SFTP serve
 
 ### Outbound IP addresses
 
-Connections always reach your servers from a fixed set of IP addresses. Click **View IP addresses** to list them, so you can allow them in your firewall.
+Connections always reach your servers from a fixed set of IP addresses. Click **View IP addresses** to list every one of our addresses: allowing all of them in your firewall always works, but connections only use the addresses of your storage's region, listed in [Allowing our IP addresses](../automation/automations#allowing-our-ip-addresses).
 
 Connections and outbound IP addresses appear in **Connections & keys** only for organizations that have connections.
 
