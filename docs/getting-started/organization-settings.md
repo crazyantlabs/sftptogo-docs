@@ -30,7 +30,7 @@ The sections, in the order the sidebar lists them:
 | [Audit logs](#audit-logs) | Viewing, exporting and streaming audit logs |
 | [Network](#network) | Servers, domains and inbound rules |
 | [Connections & keys](#connections-and-keys) | Connections, outbound IP addresses and encryption keys |
-| [Web portal](#web-portal) | The portal login link, public business information and branding |
+| [Web portal](#web-portal) | The portal login link, public business information, branding and advanced search |
 | [Usage](#usage) | Your usage metrics |
 | [Billing](#billing) | Your subscription and billing portal |
 
@@ -308,6 +308,26 @@ Uploads accept PNG, JPEG, GIF, WebP and SVG images of up to 1 MB.
 
 :::info
 The icon serves as your site's favicon and the primary logo, unless you choose to use a logo instead. We recommend using a rectangular image with dimensions of 128x128 pixels.
+:::
+
+### Advanced search
+
+Advanced search lets your web portal users search, filter and sort the files and folders they can access. Refer to [Searching, sorting and filtering](../how-to-connect/connect-web-portal#searching-sorting-and-filtering) for how it works in the web portal.
+
+Advanced search is off by default. To turn it on:
+
+1. In **Organization settings**, open the **Web portal** section.
+2. Under **Advanced search**, turn on **Enable advanced search**.
+3. Click **Save and set live**.
+
+The setting applies to web portal sessions and shared folder links alike.
+
+After you turn it on, the section shows **Building the search index…** while SFTP To Go indexes your files. This can take from a few minutes to a few days for very large buckets. When the index is ready, advanced search is available to users who sign in to the web portal or open a shared folder link from then on. Users already signed in get it the next time they sign in.
+
+To remove search, sorting and filtering from the web portal, turn off **Enable advanced search** and click **Save and set live**. The web portal goes back to plain folder listings, including for users already signed in, the next time they open a folder.
+
+:::info
+This feature is only available with certain plans. Read more about our different plans [here](https://sftptogo.com/pricing)
 :::
 
 ## Usage {#usage}
