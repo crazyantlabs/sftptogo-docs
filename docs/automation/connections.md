@@ -4,7 +4,7 @@ title: 'Connecting to remote servers and storage'
 sidebar_position: 2
 ---
 
-Connections are the servers and storage your [automations](./automations) copy files to, such as a partner's SFTP server, a bucket in your own cloud account or a WebDAV server. Set one up once under **Settings → Automations → Connections**, test it there, and reference it from automation actions by name. The credentials are entered once and never have to be put into an automation.
+Connections are the servers and storage your [automations](./automations) copy files to, such as a partner's SFTP server, a bucket in your own cloud account or a WebDAV server. Set one up once under **Settings → Connections & keys**, test it there, and reference it from automation actions by name. The credentials are entered once and never have to be put into an automation.
 
 :::info
 Connections are only available with certain plans. Read more about our different plans [here](https://sftptogo.com/pricing)
@@ -23,7 +23,7 @@ How many connections you can have is set by your plan. The **Connections** secti
 
 ## Adding a connection
 
-Under **Settings → Automations → Connections**, click **Add connection**, choose the type and click **Next**, then provide:
+Under **Settings → Connections & keys**, click **Add connection**, choose the type and click **Next**, then provide:
 
 * `Name`: a label to recognize the connection by, such as the partner or system it reaches.
 * `Type`: the type chosen on the first step. It can't be changed once the connection is saved, because every automation using the connection would silently start pointing somewhere else; add a new connection instead. The exception is the three Amazon S3 and S3-compatible types, which are one kind of connection and can be switched between when editing.
@@ -148,6 +148,6 @@ When automations use a connection, the list also shows what the last use found: 
 * Neither a password, a private key, nor an access key is **ever shown again** after it is saved, or included in any API response. Only whether one is stored is reported.
 * A connection that uses a role in your AWS account stores nothing secret at all.
 * Connections can only reach public addresses. A server or endpoint on a private network can't be connected to.
-* Connections always reach your servers from a fixed set of IP addresses. If a server only accepts connections from known addresses, add **all** of [our addresses](./automations#allowing-our-ip-addresses) to its allowlist, not just one.
+* Connections always reach your servers from a fixed set of IP addresses: those of the region your storage is in. If a server only accepts connections from known addresses, add every one of [our addresses](./automations#allowing-our-ip-addresses) to its allowlist, or **all** of your storage region's addresses, never just one.
 * Files sent to or fetched from a connection are transferred from the region your storage is in, directly to or from the server, without passing through any of our other regions.
 * Adding, editing, deleting and testing a connection are recorded in your [audit logs](../security/audit-logs). Passwords, keys and secrets are never logged.

@@ -10,21 +10,23 @@ SFTP To Go's audit logs keep track of all the activities happening in your stora
 Logs are retained for a certain period, depending on your organization's subscription plan.
 :::
 
-To inspect your audit logs, click your organization's [settings tab](../getting-started/organization-settings#audit-logs) and then click View audit logs to open the audit logs dialog. 
+To inspect your audit logs, open **Settings** in the dashboard menu and go to [**Audit logs**](../getting-started/organization-settings#audit-logs). The section lists the entries, latest first, in your timezone. Use the filters above the table (**Username**, **Principal ID**, **Session ID**, **IP address**, **Type** and **Timestamp**) to narrow them down. Click an entry to expand its details.
 
-The logs are sorted in a descending order (latest activity to earliest activity), in your timezone. You can filter the logs by timestamp range, Username or session ID.
+![The Audit logs section of organization settings, with the filters above the table of audit log entries](../../static/img/organization-settings-audit-logs.png)
+
+To see the audit logs of one set of credentials or one share link, open the **...** menu on its row in **Credentials** or **Share links** and select **View audit logs**. The **Audit logs** section opens filtered to it.
 
 :::tip
-Expand an event and click the Username or Session ID links to quickly filter for the same username or session ID.
+In an expanded entry, click the **Username**, **Principal ID** or **Session ID** value to filter the list by it.
 :::
 
 ## Exporting Audit Logs {#export}
 
-To export audit logs to your SFTP To Go storage, click your organization's [Settings tab](../getting-started/organization-settings#audit-logs), and scroll to Export Audit Logs. Choose the time range you want and click Export to CSV to generate the files. Note that the time range is based on your local time.
+To export audit logs to your SFTP To Go storage, open **Settings** in the dashboard menu, go to [**Audit logs**](../getting-started/organization-settings#audit-logs), and find **Export audit logs** below the table. Choose the time range you want and click Export to CSV to generate the files. Note that the time range is based on your local time.
 
 The audit data will be saved as CSV files under the /audit-logs folder in your storage, where you can access, download, or process them as needed. You will get an email notification when the process is complete. 
 
-To automate exports and processing, use SFTP To Go’s APIs to trigger audit log exports programmatically. You can also set up a webhook to notify your system whenever a new file is uploaded to the /audit-logs/ folder, allowing you to kick off downstream processing or archiving workflows.
+To automate exports and processing, use SFTP To Go’s APIs to trigger audit log exports programmatically. You can also set up an [automation](../automation/automations.md) to notify your system whenever a new file is uploaded to the /audit-logs/ folder, allowing you to kick off downstream processing or archiving workflows.
 
 CSV file structure:
 
@@ -43,7 +45,7 @@ CSV file structure:
 |Data	| JSON object of the event data|
 
 
-If you need to inspect S3 access logs (for direct S3 access), please reach out to our support and we'll provide you with the logs you need. Note that webhooks trigger for activities performed by direct S3 requests as well.
+If you need to inspect S3 access logs (for direct S3 access), please reach out to our support and we'll provide you with the logs you need. Note that automations and webhooks trigger for activities performed by direct S3 requests as well.
 
 ## Event types {#event-types}
 
@@ -56,9 +58,9 @@ Every event carries a principal type identifying who or what caused it. Activity
 | Share link access | `share-link.access`, `share-link.access-failed`, `share-link.access-expired`, `share-link.access-limit-reached`, `share-link.reported` |
 | Organization | `organization.updated` |
 | Team members | `organization.member.invited`, `organization.member.joined` (invitation accepted), `organization.member.role.updated`, `organization.member.removed`, `organization.member.left`. Member events include the affected member's name and email |
-| Credential management | `user.created`, `user.updated`, `user.deleted`, `user.activated`, `user.deactivated`, `user.password.updated` (rotated by an admin — recorded alongside the credential's own `user.password-updated`), `user.aws-credentials.rotated`, `user.ssh-public-key.added`, `user.ssh-public-key.removed`, `user.mfa-factor.added`, `user.mfa-factor.updated`, `user.mfa-factor.removed` |
+| Credential management | `user.created`, `user.updated`, `user.deleted`, `user.activated`, `user.deactivated`, `user.password.updated` (rotated by an admin — recorded alongside the credentials' own `user.password-updated`), `user.aws-credentials.rotated`, `user.ssh-public-key.added`, `user.ssh-public-key.removed`, `user.mfa-factor.added`, `user.mfa-factor.updated`, `user.mfa-factor.removed` |
 | Share links and web portal | `share-link.created`, `share-link.updated`, `share-link.deleted`, `organization.portal-link.activated` and `organization.portal-link.deactivated` (web portal turned on or off) |
-| Webhooks | `webhook.created`, `webhook.updated`, `webhook.deleted`, `webhook.paused` (by an admin, or automatically after consecutive delivery failures), `webhook.resumed`, `webhook.tested`, `webhook.secret.rotated`, `webhook.delivery.resent`, `webhook.delivery.failed` |
+| Webhooks | `webhook.created`, `webhook.updated`, `webhook.deleted`, `webhook.paused` (by an admin, or automatically after consecutive delivery failures), `webhook.resumed`, `webhook.tested`, `webhook.secret.rotated`, `webhook.delivery.resent`, `webhook.delivery.failed`, `webhook.migrated` (a webhook was [migrated to an automation](../automation/using-webhook-notifications-to-trigger-processes.md#migrating-a-webhook-to-an-automation); one event covers both the new automation and the paused webhook, with no separate `automation.created` or `webhook.paused`) |
 | Domains | `domain.created`, `domain.updated`, `domain.deleted` |
 | Audit logs | `audit-logs.export-requested` (the `Data` includes the requested `StartDate` and `EndDate`), `audit-logs.export-uploaded`, `audit-logs.streaming-destination.created`, `audit-logs.streaming-destination.updated`, `audit-logs.streaming-destination.deleted`, `audit-logs.streaming-destination.failed` |
 | Connections | `connection.created`, `connection.updated`, `connection.deleted`, `connection.tested` (every test, whether or not it passed; the `Data` records the type, the server or bucket, the outcome and, for SFTP, the host key fingerprint, never the folder listing). The created, updated and deleted events also record, for an SFTP connection that signs in with a key, the fingerprint of that key as `KeyFingerprint`. `connection.disabled` is recorded when a connection is taken out of service after ten failed uses in a row or a changed host key; it names the automation that hit the failure, and its `Data` includes the `Reason` and the number of consecutive failures. Passwords, keys and secrets are never included |
@@ -140,6 +142,7 @@ Unlike the CSV export — where `Data` is stringified to fit a CSV cell — the 
 | Destination | Description |
 |--|--|
 | **Amazon EventBridge** | Stream events to an EventBridge event bus in your AWS account. From there you can fan out to Lambda, Kinesis Data Firehose, S3, CloudWatch, or any other EventBridge target. |
+| **CrowdStrike Falcon Next-Gen SIEM** _(Beta)_ | Stream events to a CrowdStrike Falcon Next-Gen SIEM HEC / HTTP Event Connector. |
 | **Datadog** | Stream events to Datadog Logs via the HTTP intake. Choose your Datadog site (US1, US3, US5, EU, GovCloud, AP1) when you configure the destination. |
 | **Microsoft Sentinel** _(Beta)_ | Stream events to a Log Analytics workspace via the [Azure Monitor Logs Ingestion API](https://learn.microsoft.com/azure/azure-monitor/logs/logs-ingestion-api-overview). Azure public cloud only. |
 | **Splunk Cloud** _(Beta)_ | Stream events to a Splunk HTTP Event Collector (HEC) endpoint. |
@@ -148,11 +151,12 @@ Unlike the CSV export — where `Data` is stringified to fit a CSV cell — the 
 
 ### Add a streaming destination
 
-1. Go to your organization's [**Settings** tab](../getting-started/organization-settings#audit-logs) and scroll to the **Stream audit logs** section.
+1. Open **Settings** in the dashboard menu, go to [**Audit logs**](../getting-started/organization-settings#audit-logs), and find **Stream audit logs** below the table.
 2. Click **Add destination**.
 3. Pick a destination type and click **Next**.
 4. Enter a **Destination name** (used to identify the destination in the dashboard) and the provider-specific configuration:
    - **Amazon EventBridge** — provide the **AWS account ID** that owns the event bus, the **Region**, and the **Event bus name**. After you save the destination, SFTP To Go shows the **resource policy** you need to attach to your event bus's **Permissions** tab. See [Amazon EventBridge destination](#amazon-eventbridge-destination) below for details.
+   - **CrowdStrike Falcon Next-Gen SIEM** — provide the **API URL** and the **API key** of your HEC / HTTP Event Connector. We send a test event to the connector to confirm the key is accepted before we save the destination. See [CrowdStrike Falcon Next-Gen SIEM destination](#crowdstrike-falcon-next-gen-siem-destination) below for setup details.
    - **Datadog** — pick your **Datadog site** and paste a Datadog **API key**. We probe the [Datadog validate endpoint](https://docs.datadoghq.com/api/latest/authentication/) to confirm the key is valid before we save the destination.
    - **Microsoft Sentinel** — provide your **Data collection endpoint URL**, **DCR immutable ID**, **Stream name**, **Tenant ID**, **Client ID**, and **Client secret**. We acquire an Azure AD access token and POST a validation event to the data collection rule to confirm everything is wired correctly before saving. See [Microsoft Sentinel destination](#microsoft-sentinel-destination) below for setup details.
    - **Splunk Cloud** — provide your **HEC endpoint** (must start with `https://`) and a **HEC token**. We probe the collector to confirm the token is accepted before we save the destination. See [Splunk Cloud destination](#splunk-cloud-destination) below for details.
@@ -454,6 +458,70 @@ Tokens are cached and refreshed automatically. The **Client secret** is stored i
 **Validation**
 
 Before saving the destination, we exchange your credentials for an access token and POST a single validation event to the DCR ingestion endpoint. If anything is misconfigured — Entra app credentials rejected, missing role assignment, wrong DCR ID, wrong stream name, or stream schema mismatch — the save is rejected with an error explaining what went wrong.
+
+### CrowdStrike Falcon Next-Gen SIEM destination {#crowdstrike-falcon-next-gen-siem-destination}
+
+:::info
+This destination is currently in **Beta**. The integration is functional but hasn't been validated end-to-end against a customer environment yet — please report any issues to support.
+:::
+
+A CrowdStrike Falcon Next-Gen SIEM destination delivers events to a [HEC / HTTP Event Connector](https://developer.crowdstrike.com/ngsiem/data-ingestion/) in your Falcon console, authenticated with the connector's API key.
+
+**Setup**
+
+1. In the Falcon console, go to **Next-Gen SIEM** > **Data ingestion** > **Data connectors**. Menu names vary between console versions (some show **Data onboarding** instead of **Data ingestion**).
+2. Click **Add data connector**, select **HEC / HTTP Event Connector**, and click **Configure**.
+3. Enter a name for the connector and select a parser. We recommend creating a custom parser for SFTP To Go events. See the sample parser below.
+4. Save the connector. On the connector's page, copy the **API key** right away (the Falcon console shows it only once; if you missed it, generate a new one) and the **API URL**.
+5. In SFTP To Go, paste the **API URL** and the **API key** into the CrowdStrike Falcon Next-Gen SIEM destination form. Paste the API URL as the console shows it, with or without the trailing `/raw`.
+6. Save the destination, then search Next-Gen SIEM for the test event (`Type="audit-logs-streaming.validation"`). Check that its fields, such as `Type`, are extracted and that its time matches when you saved the destination. If they aren't, adjust the connector's parser.
+7. Make sure the destination is **Active**, upload a test file to your storage, and search Next-Gen SIEM for its `file.created` event. Check that `Data.Path` shows the file's path and that the event's time matches the upload.
+
+:::note
+Saving the destination sends one test event to the connector, so it appears in Next-Gen SIEM. Its `Type` is `audit-logs-streaming.validation`, so you can filter it out of your searches.
+:::
+
+**Request shape**
+
+`POST <your-API-URL>`
+
+SFTP To Go removes a trailing `/raw` from the API URL, since it sends structured events, and drops any trailing slash, query string or fragment. If the API URL has no path, events are sent to `/services/collector`.
+
+```
+Content-Type: application/json
+Authorization: Bearer <your-API-key>
+```
+
+Each request body is one event wrapped in the HEC envelope:
+
+```json
+{
+  "event": { /* the audit log event */ },
+  "time": 1716897600.5,
+  "source": "sftptogo"
+}
+```
+
+The `event` field carries the audit log object whose shape mirrors the [CSV export](#export) above, with `Data` as a nested JSON object, plus a `TimestampSeconds` field. Its `Timestamp` is an ISO 8601 string in UTC (for example, `2024-05-28T12:00:00.500Z`). The `time` field and `TimestampSeconds` are the same moment in Unix seconds with fractional milliseconds.
+
+**Sample parser**
+
+The following parser is a starting point you can adapt, for example to map fields to your own schema. It reads the audit log event's JSON fields and sets `@timestamp` from its `Timestamp`:
+
+```
+parseJson()
+| parseTimestamp(field=Timestamp)
+```
+
+- [`parseJson()`](https://library.humio.com/crowdstrike-query-language/functions-parsejson.html) parses the event into fields such as `Type`, `UserName`, `OriginalIpAddress` and `Data.Path`.
+- [`parseTimestamp()`](https://library.humio.com/crowdstrike-query-language/functions-parsetimestamp.html) reads `Timestamp` in its default ISO 8601 format and sets `@timestamp`.
+
+**Troubleshooting**
+
+- **Unable to validate credentials** (or **Unable to validate destination credentials** when you edit a destination) — the connector rejected the test event. Check that you copied the whole API key, and that it belongs to the connector whose API URL you entered: each API key works only with its own connector. Also check that you copied the whole API URL, since a wrong path is rejected the same way. If you lost the key, generate a new one for the connector.
+- **API URL must be a valid CrowdStrike URL** — the API URL must start with `https://` and be on `crowdstrike.com`. Copy it from the connector's page in the Falcon console.
+- **API key can't be longer than 505 characters** — the API key can only contain printable ASCII characters other than colons. Copy the key again, without spaces or line breaks around it.
+- **Changing the API URL** — when you edit the destination to point it at a different connector, enter that connector's API key too. You can keep the stored key when you only change the destination name or state.
 
 ### Webhook destination
 
