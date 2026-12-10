@@ -70,6 +70,8 @@ Under **Email**, choose which kinds of notifications SFTP To Go sends to your em
 
 All three are on by default. Turn a switch off to stop receiving that kind of email, and then click **Save notification settings**.
 
+![The Email notification settings, with the Security notifications, Developer notifications and Billing notifications switches all turned on, and the Save notification settings button](../../static/img/account-settings-notifications.png)
+
 These switches belong to your account, not to an organization: they decide what reaches your own inbox, in every organization you are a member of. Many of these emails go to organization owners, so each owner chooses for themselves whether to receive them.
 
 Some emails are always sent, whatever the switches say, such as sign-in and verification codes and invitations to join an organization.
