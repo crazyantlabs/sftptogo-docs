@@ -16,7 +16,7 @@
     "test": "node --test scripts/*.test.js"
   },
   "dependencies": {
-    "@docsearch/react": "4.7.1",
+    "@docsearch/react": "5.2.0",
     "@docusaurus/core": "^3.10.2",
     "@docusaurus/plugin-client-redirects": "^3.10.2",
     "@docusaurus/preset-classic": "^3.10.2",
