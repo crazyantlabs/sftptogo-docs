@@ -10,14 +10,17 @@ import { dashboardPath } from '@site/scripts/dashboard-link';
 // The pages are rendered at build time for a signed-out visitor, so the server
 // render and hydration always show the link as configured; React then
 // re-renders with the cookie's value. Items mounted later, such as the mobile
-// menu's, read the cookie straight away. Signing in or out in another tab
-// shows when the visitor comes back to this one.
+// menu's, read the cookie straight away. Signing in or out elsewhere shows
+// when the visitor comes back to this page: another tab (focus, visibility)
+// or the back button (a page restored from the back/forward cache).
 
 function subscribe(onChange) {
   window.addEventListener('focus', onChange);
+  window.addEventListener('pageshow', onChange);
   document.addEventListener('visibilitychange', onChange);
   return () => {
     window.removeEventListener('focus', onChange);
+    window.removeEventListener('pageshow', onChange);
     document.removeEventListener('visibilitychange', onChange);
   };
 }
@@ -58,10 +61,10 @@ export default function SignedInSwapNavbarItem({
   ...props
 }) {
   const path = useSyncExternalStore(subscribe, readDashboardPath, signedOut);
-  if (path === null) {
+  if (path === null || (whenSignedIn !== 'hide' && whenSignedIn !== 'dashboard')) {
     return <DefaultNavbarItem {...props} />;
   }
-  if (whenSignedIn !== 'dashboard') {
+  if (whenSignedIn === 'hide') {
     return null;
   }
   const { to, href, label, html, ...rest } = props;
