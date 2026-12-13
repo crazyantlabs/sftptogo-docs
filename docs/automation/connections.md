@@ -20,7 +20,7 @@ How many connections you can have is set by your plan. The **Connections** secti
 * [**Amazon S3 with IAM role**](#amazon-s3-with-iam-role): a bucket reached through a role in your own AWS account, so no keys are stored.
 * [**S3-compatible storage**](#s3-compatible-storage): any other service that speaks the S3 API, such as MinIO, Wasabi, Backblaze B2, Cloudflare R2 or DigitalOcean Spaces.
 * [**WebDAV**](#webdav): Nextcloud, ownCloud, or any WebDAV server.
-* [**Box**](#box): the files and folders in a Box account, including folders shared with it. Connected by signing in to Box.
+* [**Box**](#box): the files and folders in a Box account, including folders shared with it.
 
 ## Adding a connection
 
@@ -33,7 +33,7 @@ Under **Settings → Connections & keys**, click **Add connection**, choose the 
 
 Click **Test and add**. The connection is tested first and saved only if the test passes. See [Testing a connection](#testing-a-connection).
 
-A Box connection is added by signing in to Box instead of entering details. See [Box](#box).
+Instead of entering credentials, you authorize SFTP To Go to access a Box account. See [Box](#box).
 
 ### SFTP {#sftp}
 
@@ -118,7 +118,7 @@ SharePoint is not supported through WebDAV.
 
 ### Box {#box}
 
-Connect a Box account to send files to its folders and collect files from them with [automations](./automations). You set it up by signing in to Box, with no server details or keys to enter.
+Connect a Box account to send files to its folders and collect files from them with [automations](./automations). You set it up by authorizing SFTP To Go to access the Box account.
 
 Before you start, you need an SFTP To Go organization on a plan that includes connections ([plans and pricing](https://sftptogo.com/pricing)), and the Box account to connect.
 
@@ -151,15 +151,15 @@ When your company's Box admin restricts third-party apps, Box says SFTP To Go is
 
 #### Reconnecting to Box
 
-Box can stop accepting a connection: for example, when SFTP To Go's access is removed from the Box account, or when the Box user is deactivated because they left the company. Automation runs that use the connection then fail and the connection is marked **Failing**, saying that Box rejected the connection's authorization or no longer accepts its sign-in.
+Box can stop accepting a connection: for example, when SFTP To Go's access is removed from the Box account, or when the Box user is deactivated because they left the company. Automation runs that use the connection then fail and the connection is marked **Failing**, saying that Box rejected the connection's authorization or no longer accepts it.
 
-To fix it, sign in to Box again from any of these:
+To fix it, authorize SFTP To Go again from any of these:
 
 * **Reconnect to Box** in the menu next to the connection. It is always there.
 * **Reconnect** under **Box account** when you edit the connection.
-* **Reconnect** next to the **Failing** badge, shown once Box no longer accepts the connection's sign-in.
+* **Reconnect** next to the **Failing** badge, shown once Box no longer accepts the connection's authorization.
 
-Sign in to Box in the window that opens. The same connection is updated and tested, so the automations that use it need no change. If you sign in as a different Box account, the connection uses that account from then on, so check that the folders your automations use are there. A disabled connection stays disabled after reconnecting; enable it to use it again.
+Sign in to Box in the window that opens and allow SFTP To Go access again. The same connection is updated and tested, so the automations that use it need no change. If you sign in as a different Box account, the connection uses that account from then on, so check that the folders your automations use are there. A disabled connection stays disabled after reconnecting; enable it to use it again.
 
 Editing a Box connection changes its name only; its account changes by reconnecting. Its details show the Box account it uses, such as **Jane Doe (jane.doe@example.com)**.
 
