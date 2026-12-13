@@ -151,13 +151,13 @@ When your company's Box admin restricts third-party apps, Box says SFTP To Go is
 
 #### Reconnecting to Box
 
-Box can stop accepting a connection: for example, when SFTP To Go's access is removed from the Box account, or when the Box user is deactivated because they left the company. Automation runs that use the connection then fail, the connection is marked **Failing**, and testing it says to reconnect to Box.
+Box can stop accepting a connection: for example, when SFTP To Go's access is removed from the Box account, or when the Box user is deactivated because they left the company. Automation runs that use the connection then fail and the connection is marked **Failing**, saying that Box rejected the connection's authorization or no longer accepts its sign-in.
 
 To fix it, sign in to Box again from any of these:
 
-* **Reconnect** next to the connection's **Failing** badge.
-* **Reconnect to Box** in the menu next to the connection.
+* **Reconnect to Box** in the menu next to the connection. It is always there.
 * **Reconnect** under **Box account** when you edit the connection.
+* **Reconnect** next to the **Failing** badge, shown once Box no longer accepts the connection's sign-in.
 
 Sign in to Box in the window that opens. The same connection is updated and tested, so the automations that use it need no change. If you sign in as a different Box account, the connection uses that account from then on, so check that the folders your automations use are there. A disabled connection stays disabled after reconnecting; enable it to use it again.
 
