@@ -63,7 +63,7 @@ People sign in with SSO from your web portal's sign-in page. If the [portal logi
 To let a person sign in with SSO, generate a one-time link for their credentials and send it to them.
 
 1. Open your organization's **Credentials** tab.
-2. On the credentials row, open the **...** menu and select **Set up SSO**. The menu shows **Set up SSO** after **Single Sign-On (SSO)** is saved as an authentication method.
+2. On the credentials row, open the **...** menu and select **Set up SSO**. The menu shows **Set up SSO** after **Single Sign-On (SSO)** is saved as an authentication method. While the credentials have a link that hasn't been used yet, the menu shows **Regenerate SSO link** instead.
 
    ![The credentials row menu with Set up SSO among Edit, Set password, Import SSH key and Deactivate](../../static/img/sso-credentials-menu-set-up.png)
 
@@ -86,7 +86,7 @@ The person opens the link and signs in with your identity provider. That links t
 
 Until the person uses the link, the credentials show **Single Sign-On (SSO), link not used yet** under **Authentication methods** in their details. After that, they show **Single Sign-On (SSO)**.
 
-To send a new link, select **Set up SSO** again. The new link replaces the earlier one, which stops working. A new link doesn't keep the earlier link's expected email, and nothing has to match it: enter an expected email for the new link if you want one, or leave the field empty.
+To send a new link, select **Regenerate SSO link**, then click **Regenerate link**. The new link replaces the earlier one, which stops working. A new link doesn't keep the earlier link's expected email, and nothing has to match it: enter an expected email for the new link if you want one, or leave the field empty.
 
 To link the credentials to someone else after the link was used, remove SSO from them first, then set up SSO again.
 
