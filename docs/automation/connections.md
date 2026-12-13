@@ -148,6 +148,6 @@ When automations use a connection, the list also shows what the last use found: 
 * Neither a password, a private key, nor an access key is **ever shown again** after it is saved, or included in any API response. Only whether one is stored is reported.
 * A connection that uses a role in your AWS account stores nothing secret at all.
 * Connections can only reach public addresses. A server or endpoint on a private network can't be connected to.
-* Connections always reach your servers from a fixed set of IP addresses. If a server only accepts connections from known addresses, add **all** of [our addresses](./automations#allowing-our-ip-addresses) to its allowlist, not just one.
+* Connections always reach your servers from a fixed set of IP addresses: those of the region your storage is in. If a server only accepts connections from known addresses, add every one of [our addresses](./automations#allowing-our-ip-addresses) to its allowlist, or **all** of your storage region's addresses, never just one.
 * Files sent to or fetched from a connection are transferred from the region your storage is in, directly to or from the server, without passing through any of our other regions.
 * Adding, editing, deleting and testing a connection are recorded in your [audit logs](../security/audit-logs). Passwords, keys and secrets are never logged.

@@ -58,7 +58,7 @@ Every event carries a principal type identifying who or what caused it. Activity
 | Share link access | `share-link.access`, `share-link.access-failed`, `share-link.access-expired`, `share-link.access-limit-reached`, `share-link.reported` |
 | Organization | `organization.updated` |
 | Team members | `organization.member.invited`, `organization.member.joined` (invitation accepted), `organization.member.role.updated`, `organization.member.removed`, `organization.member.left`. Member events include the affected member's name and email |
-| Credential management | `user.created`, `user.updated`, `user.deleted`, `user.activated`, `user.deactivated`, `user.password.updated` (rotated by an admin — recorded alongside the credential's own `user.password-updated`), `user.aws-credentials.rotated`, `user.ssh-public-key.added`, `user.ssh-public-key.removed`, `user.mfa-factor.added`, `user.mfa-factor.updated`, `user.mfa-factor.removed`, `user.sso.added` (an SSO link generated with **Set up SSO**; the link itself is never recorded), `user.sso.removed`, `credentials-sso.setup` (the identity provider setup started or updated), `credentials-sso.disabled` (SSO for credentials disabled). Short-lived passwords ended by removing SSO, deleting credentials or turning SSO off aren't recorded one by one: `user.sso.removed` lists the short-lived passwords it ended, and `credentials-sso.disabled` counts the credentials unlinked and the short-lived passwords ended. Passwords that expire aren't recorded: each one's expiry is in its `user.issued-password-created` event. A password itself is never recorded |
+| Credential management | `user.created`, `user.updated`, `user.deleted`, `user.activated`, `user.deactivated`, `user.password.updated` (rotated by an admin — recorded alongside the credentials' own `user.password-updated`), `user.aws-credentials.rotated`, `user.ssh-public-key.added`, `user.ssh-public-key.removed`, `user.mfa-factor.added`, `user.mfa-factor.updated`, `user.mfa-factor.removed`, `user.sso.added` (an SSO link generated with **Set up SSO**; the link itself is never recorded), `user.sso.removed`, `credentials-sso.setup` (the identity provider setup started or updated), `credentials-sso.disabled` (SSO for credentials disabled). Short-lived passwords ended by removing SSO, deleting credentials or turning SSO off aren't recorded one by one: `user.sso.removed` lists the short-lived passwords it ended, and `credentials-sso.disabled` counts the credentials unlinked and the short-lived passwords ended. Passwords that expire aren't recorded: each one's expiry is in its `user.issued-password-created` event. A password itself is never recorded |
 | Share links and web portal | `share-link.created`, `share-link.updated`, `share-link.deleted`, `organization.portal-link.activated` and `organization.portal-link.deactivated` (web portal turned on or off) |
 | Webhooks | `webhook.created`, `webhook.updated`, `webhook.deleted`, `webhook.paused` (by an admin, or automatically after consecutive delivery failures), `webhook.resumed`, `webhook.tested`, `webhook.secret.rotated`, `webhook.delivery.resent`, `webhook.delivery.failed`, `webhook.migrated` (a webhook was [migrated to an automation](../automation/using-webhook-notifications-to-trigger-processes.md#migrating-a-webhook-to-an-automation); one event covers both the new automation and the paused webhook, with no separate `automation.created` or `webhook.paused`) |
 | Domains | `domain.created`, `domain.updated`, `domain.deleted` |
@@ -142,6 +142,7 @@ Unlike the CSV export — where `Data` is stringified to fit a CSV cell — the 
 | Destination | Description |
 |--|--|
 | **Amazon EventBridge** | Stream events to an EventBridge event bus in your AWS account. From there you can fan out to Lambda, Kinesis Data Firehose, S3, CloudWatch, or any other EventBridge target. |
+| **CrowdStrike Falcon Next-Gen SIEM** _(Beta)_ | Stream events to a CrowdStrike Falcon Next-Gen SIEM HEC / HTTP Event Connector. |
 | **Datadog** | Stream events to Datadog Logs via the HTTP intake. Choose your Datadog site (US1, US3, US5, EU, GovCloud, AP1) when you configure the destination. |
 | **Microsoft Sentinel** _(Beta)_ | Stream events to a Log Analytics workspace via the [Azure Monitor Logs Ingestion API](https://learn.microsoft.com/azure/azure-monitor/logs/logs-ingestion-api-overview). Azure public cloud only. |
 | **Splunk Cloud** _(Beta)_ | Stream events to a Splunk HTTP Event Collector (HEC) endpoint. |
@@ -155,6 +156,7 @@ Unlike the CSV export — where `Data` is stringified to fit a CSV cell — the 
 3. Pick a destination type and click **Next**.
 4. Enter a **Destination name** (used to identify the destination in the dashboard) and the provider-specific configuration:
    - **Amazon EventBridge** — provide the **AWS account ID** that owns the event bus, the **Region**, and the **Event bus name**. After you save the destination, SFTP To Go shows the **resource policy** you need to attach to your event bus's **Permissions** tab. See [Amazon EventBridge destination](#amazon-eventbridge-destination) below for details.
+   - **CrowdStrike Falcon Next-Gen SIEM** — provide the **API URL** and the **API key** of your HEC / HTTP Event Connector. We send a test event to the connector to confirm the key is accepted before we save the destination. See [CrowdStrike Falcon Next-Gen SIEM destination](#crowdstrike-falcon-next-gen-siem-destination) below for setup details.
    - **Datadog** — pick your **Datadog site** and paste a Datadog **API key**. We probe the [Datadog validate endpoint](https://docs.datadoghq.com/api/latest/authentication/) to confirm the key is valid before we save the destination.
    - **Microsoft Sentinel** — provide your **Data collection endpoint URL**, **DCR immutable ID**, **Stream name**, **Tenant ID**, **Client ID**, and **Client secret**. We acquire an Azure AD access token and POST a validation event to the data collection rule to confirm everything is wired correctly before saving. See [Microsoft Sentinel destination](#microsoft-sentinel-destination) below for setup details.
    - **Splunk Cloud** — provide your **HEC endpoint** (must start with `https://`) and a **HEC token**. We probe the collector to confirm the token is accepted before we save the destination. See [Splunk Cloud destination](#splunk-cloud-destination) below for details.
@@ -184,7 +186,7 @@ Every destination is monitored for delivery failures. If new audit log events st
 When a destination flips from healthy to failing:
 
 - A **Delivery failing** badge appears next to the destination in the table. Hover the badge to see the error code, sanitized error message, and the time of the last failure.
-- An **email alert is sent to all organization owners** whose Security email notifications are enabled (Account → Profile → Notifications → Security). Only owners receive it, and individual owners can opt out if they prefer to monitor the dashboard instead.
+- An **email alert is sent to all organization owners** who have **Security notifications** turned on in their [account settings](../getting-started/account-settings#notifications). Only owners receive it, and individual owners can opt out if they prefer to monitor the dashboard instead.
 - An **audit log entry of type `audit-logs.streaming-destination.failed`** is recorded with the system principal. The event's data includes the destination ID, destination name, provider, error code, and error message — useful for compliance review or post-mortem.
 
 The alert fires only once per healthy-to-failing transition, not on every retry, so a steady-state failure doesn't spam owners. To clear the alert, fix the underlying issue on the receiving side; once a delivery succeeds the badge stops updating, and a future transition will fire a fresh notification.
@@ -456,6 +458,70 @@ Tokens are cached and refreshed automatically. The **Client secret** is stored i
 **Validation**
 
 Before saving the destination, we exchange your credentials for an access token and POST a single validation event to the DCR ingestion endpoint. If anything is misconfigured — Entra app credentials rejected, missing role assignment, wrong DCR ID, wrong stream name, or stream schema mismatch — the save is rejected with an error explaining what went wrong.
+
+### CrowdStrike Falcon Next-Gen SIEM destination {#crowdstrike-falcon-next-gen-siem-destination}
+
+:::info
+This destination is currently in **Beta**. The integration is functional but hasn't been validated end-to-end against a customer environment yet — please report any issues to support.
+:::
+
+A CrowdStrike Falcon Next-Gen SIEM destination delivers events to a [HEC / HTTP Event Connector](https://developer.crowdstrike.com/ngsiem/data-ingestion/) in your Falcon console, authenticated with the connector's API key.
+
+**Setup**
+
+1. In the Falcon console, go to **Next-Gen SIEM** > **Data ingestion** > **Data connectors**. Menu names vary between console versions (some show **Data onboarding** instead of **Data ingestion**).
+2. Click **Add data connector**, select **HEC / HTTP Event Connector**, and click **Configure**.
+3. Enter a name for the connector and select a parser. We recommend creating a custom parser for SFTP To Go events. See the sample parser below.
+4. Save the connector. On the connector's page, copy the **API key** right away (the Falcon console shows it only once; if you missed it, generate a new one) and the **API URL**.
+5. In SFTP To Go, paste the **API URL** and the **API key** into the CrowdStrike Falcon Next-Gen SIEM destination form. Paste the API URL as the console shows it, with or without the trailing `/raw`.
+6. Save the destination, then search Next-Gen SIEM for the test event (`Type="audit-logs-streaming.validation"`). Check that its fields, such as `Type`, are extracted and that its time matches when you saved the destination. If they aren't, adjust the connector's parser.
+7. Make sure the destination is **Active**, upload a test file to your storage, and search Next-Gen SIEM for its `file.created` event. Check that `Data.Path` shows the file's path and that the event's time matches the upload.
+
+:::note
+Saving the destination sends one test event to the connector, so it appears in Next-Gen SIEM. Its `Type` is `audit-logs-streaming.validation`, so you can filter it out of your searches.
+:::
+
+**Request shape**
+
+`POST <your-API-URL>`
+
+SFTP To Go removes a trailing `/raw` from the API URL, since it sends structured events, and drops any trailing slash, query string or fragment. If the API URL has no path, events are sent to `/services/collector`.
+
+```
+Content-Type: application/json
+Authorization: Bearer <your-API-key>
+```
+
+Each request body is one event wrapped in the HEC envelope:
+
+```json
+{
+  "event": { /* the audit log event */ },
+  "time": 1716897600.5,
+  "source": "sftptogo"
+}
+```
+
+The `event` field carries the audit log object whose shape mirrors the [CSV export](#export) above, with `Data` as a nested JSON object, plus a `TimestampSeconds` field. Its `Timestamp` is an ISO 8601 string in UTC (for example, `2024-05-28T12:00:00.500Z`). The `time` field and `TimestampSeconds` are the same moment in Unix seconds with fractional milliseconds.
+
+**Sample parser**
+
+The following parser is a starting point you can adapt, for example to map fields to your own schema. It reads the audit log event's JSON fields and sets `@timestamp` from its `Timestamp`:
+
+```
+parseJson()
+| parseTimestamp(field=Timestamp)
+```
+
+- [`parseJson()`](https://library.humio.com/crowdstrike-query-language/functions-parsejson.html) parses the event into fields such as `Type`, `UserName`, `OriginalIpAddress` and `Data.Path`.
+- [`parseTimestamp()`](https://library.humio.com/crowdstrike-query-language/functions-parsetimestamp.html) reads `Timestamp` in its default ISO 8601 format and sets `@timestamp`.
+
+**Troubleshooting**
+
+- **Unable to validate credentials** (or **Unable to validate destination credentials** when you edit a destination) — the connector rejected the test event. Check that you copied the whole API key, and that it belongs to the connector whose API URL you entered: each API key works only with its own connector. Also check that you copied the whole API URL, since a wrong path is rejected the same way. If you lost the key, generate a new one for the connector.
+- **API URL must be a valid CrowdStrike URL** — the API URL must start with `https://` and be on `crowdstrike.com`. Copy it from the connector's page in the Falcon console.
+- **API key can't be longer than 505 characters** — the API key can only contain printable ASCII characters other than colons. Copy the key again, without spaces or line breaks around it.
+- **Changing the API URL** — when you edit the destination to point it at a different connector, enter that connector's API key too. You can keep the stored key when you only change the destination name or state.
 
 ### Webhook destination
 
