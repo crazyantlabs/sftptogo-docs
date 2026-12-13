@@ -294,7 +294,7 @@ The **Connections & keys** section holds what your [automations](../automation/a
 
 ### Connections
 
-Saved servers and storage that automations copy files to: a partner's SFTP server, a bucket in your own cloud account, a WebDAV server. Credentials are entered once and never shown again. Refer to [Connections](../automation/connections).
+Saved servers and storage that automations copy files to: a partner's SFTP server, a bucket in your own cloud account, a WebDAV server, a Box account. Credentials are entered once and never shown again. Refer to [Connections](../automation/connections).
 
 ### Outbound IP addresses
 
