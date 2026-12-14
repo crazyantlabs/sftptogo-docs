@@ -20,7 +20,7 @@ How many connections you can have is set by your plan. The **Connections** secti
 * [**Amazon S3 with IAM role**](#amazon-s3-with-iam-role): a bucket reached through a role in your own AWS account, so no keys are stored.
 * [**S3-compatible storage**](#s3-compatible-storage): any other service that speaks the S3 API, such as MinIO, Wasabi, Backblaze B2, Cloudflare R2 or DigitalOcean Spaces.
 * [**WebDAV**](#webdav): Nextcloud, ownCloud, or any WebDAV server.
-* [**Box**](#box): the files and folders in a Box account, including folders shared with it.
+* [**Box**](#box): cloud content management and storage platform.
 
 ## Adding a connection
 
@@ -118,7 +118,7 @@ SharePoint is not supported through WebDAV.
 
 ### Box {#box}
 
-Connect a Box account to send files to its folders and collect files from them with [automations](./automations). You set it up by authorizing SFTP To Go to access the Box account.
+Connect a Box account to send files to its folders, including folders shared with it, and collect files from them with [automations](./automations). You set it up by authorizing SFTP To Go to access the Box account.
 
 Before you start, you need an SFTP To Go organization on a plan that includes connections ([plans and pricing](https://sftptogo.com/pricing)), and the Box account to connect.
 
