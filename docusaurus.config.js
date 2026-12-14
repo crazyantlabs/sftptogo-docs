@@ -182,13 +182,20 @@ const config = {
             className: 'header-github-link',
             'aria-label': 'GitHub repository',
           },
+          // A visitor signed in to the dashboard sees one Dashboard link
+          // instead of these two (src/theme/NavbarItem/SignedInSwapNavbarItem.js).
           {
+            type: 'custom-signedInSwap',
+            whenSignedIn: 'hide',
             to: `${url}/auth/login`,
             position: 'right',
             label: 'Sign in',
             className: 'nav-link',
           },
           {
+            type: 'custom-signedInSwap',
+            whenSignedIn: 'dashboard',
+            dashboardBaseUrl: url,
             to: `${url}/register`,
             position: 'right',
             label: 'Free trial',

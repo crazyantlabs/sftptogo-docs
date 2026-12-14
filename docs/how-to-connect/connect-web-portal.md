@@ -75,11 +75,19 @@ SFTP and FTPS clients can't sign in with SSO. When you sign in to the web portal
 
    ![The Connect dialog on its SFTP tab, with an example host, the port, the username, a newly generated password shown masked and the address, each with a copy button](../../static/img/sso-credentials-connect-dialog.png)
 
-For step-by-step help, open **Set up your app** on the tab and choose your app: **FileZilla**, **WinSCP**, **Cyberduck** or **Command line**. The steps use the app's own labels and your port; the **Command line** steps also include your host and username.
+For step-by-step help, open **Set up your app** on the tab and choose your app: **FileZilla**, **WinSCP**, **Cyberduck** or **Command line**. The steps use the app's own labels and your port; the **Command line** steps also include your host and username. Every short-lived password expires, so the steps set up your app once and have it ask for the password each time you connect, instead of storing it. They end with how to [connect again next time](#connecting-again-next-time).
 
-To send the details to someone, or keep them, click **Copy instructions**. It copies the host, port, username and the steps for the app you chose (FileZilla, unless you chose another), as text. It never includes a password.
+To send the details to someone, or keep them, click **Copy instructions**. It copies the host, port, username and the steps for the app you chose (FileZilla, unless you chose another), including how to connect next time, as text. It never includes a password.
 
 **Connect with SFTP or FTPS** appears only when you sign in to the web portal with SSO, and your organization allows short-lived passwords.
+
+### Connecting again next time
+
+Your app keeps what you set up; only the password changes. To connect again:
+
+1. Generate a new password in the web portal: click your avatar, select **Connect with SFTP or FTPS** and click **Generate password** on your protocol's tab, or click **Settings**, go to **Short-lived passwords** in **Security** and click **Generate password**. Copy the password.
+2. Open the site you saved: your site in FileZilla's **Site Manager**, your site in WinSCP's **Login** dialog, or your Cyberduck bookmark. On the command line, run the same command.
+3. Paste the new password when your app asks for it.
 
 ### Managing your short-lived passwords
 
@@ -95,7 +103,7 @@ If your organization doesn't allow short-lived passwords, **Generate password** 
 
 To stop a password before it expires, click **Revoke** next to it, then **Revoke**. Clients can no longer connect with it. A connection that is already open isn't closed.
 
-When a password expires, sign in to the web portal with SSO and generate a new one.
+When a password expires, sign in to the web portal with SSO, generate a new one and paste it when your app asks for it. Refer to [Connecting again next time](#connecting-again-next-time).
 
 ## Organizing files and folders
 
