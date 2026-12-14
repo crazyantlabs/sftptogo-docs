@@ -22,7 +22,13 @@ Under **Your details**, change your name and mobile phone number. To change your
 
 ## Preferences {#preferences}
 
+Under **General**, pick your **Home page** to start each session on the page you use most: **Credentials**, **File browser**, **Share links** or **Automations**. After you sign in, the dashboard opens that page in your organization. If you haven't picked one, it opens **Credentials**. If you signed in by following a link to another page, that page opens instead.
+
+Your home page is the same for every organization you belong to. If you belong to more than one, choose an organization after you sign in, and its home page opens.
+
 Under **Time display**, choose how the dashboard shows dates and times. Turn on **Use relative times** to show them relative to now, and pick a **Time format**: **System**, **12-hour** or **24-hour**.
+
+Click **Save preferences** to save your changes.
 
 ## Security {#security}
 
