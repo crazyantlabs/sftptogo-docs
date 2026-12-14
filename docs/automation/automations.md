@@ -109,7 +109,7 @@ As with every other schedule, the editor describes the expression in words and l
 
 Every path an action takes, whether a destination, a custom source, or a path to create, must start with `/`, in your storage and on a connection alike. That holds when the path begins with a variable or an expression: write `/{{file.parent_folder}}/processed/`, not `{{file.parent_folder}}/processed/`. The [path variables](#variables) carry no leading `/` of their own, so the one at the start is always yours to write.
 
-On a [connection](./connections), the leading `/` stands for the connection's remote path, so `/archive/` is the `archive` folder inside it. When the connection has no remote path, `/` is the top folder of the server, the top of the bucket, or a Box account's **All Files** ([Box](./connections#box) connections have no remote path). A path without the leading `/` is refused when you save the automation.
+On a [connection](./connections), the leading `/` stands for the connection's remote path, so `/archive/` is the `archive` folder inside it. When the connection has no remote path, `/` is the top of what it reaches, such as the top folder of a server or the top of a bucket. A path without the leading `/` is refused when you save the automation.
 
 **Copy**, **Move**, **Rename** and the **PGP** actions fail if the file they are told to work on doesn't exist — nothing is copied and the execution stops, rather than reporting success for work it didn't do. **Delete** is the exception: it succeeds when the path is already gone, since that is the state it was asked to produce. Turn on **Allow failure** on any of the others if a missing file should be tolerated.
 

@@ -4,7 +4,7 @@ title: 'Connecting to remote servers and storage'
 sidebar_position: 2
 ---
 
-Connections are the servers and storage your [automations](./automations) copy files to, such as a partner's SFTP server, a bucket in your own cloud account, a WebDAV server or a Box account. Set one up once under **Settings → Connections & keys**, test it there, and reference it from automation actions by name. The credentials are entered once and never have to be put into an automation.
+Connections are the servers and storage your [automations](./automations) copy files to, such as a partner's SFTP server or your own cloud storage. Set one up once under **Settings → Connections & keys**, test it there, and reference it from automation actions by name. The credentials are entered once and never have to be put into an automation.
 
 :::info
 Connections are only available with certain plans. Read more about our different plans [here](https://sftptogo.com/pricing)
