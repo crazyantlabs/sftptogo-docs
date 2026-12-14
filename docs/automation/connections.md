@@ -14,12 +14,12 @@ How many connections you can have is set by your plan. The **Connections** secti
 
 ## Supported types
 
-* [**SFTP**](#sftp): SSH File Transfer Protocol. A server reached over SSH, with a password or a private key.
-* [**FTP with TLS/SSL**](#ftps) (FTPS): File Transfer Protocol over TLS. An FTP server secured with TLS, explicit or implicit. Plain FTP is not supported.
-* [**Amazon S3**](#amazon-s3): a bucket in your AWS account, with an access key.
-* [**Amazon S3 with IAM role**](#amazon-s3-with-iam-role): a bucket reached through a role in your own AWS account, so no keys are stored.
-* [**S3-compatible storage**](#s3-compatible-storage): any other service that speaks the S3 API, such as MinIO, Wasabi, Backblaze B2, Cloudflare R2 or DigitalOcean Spaces.
-* [**WebDAV**](#webdav): Nextcloud, ownCloud, or any WebDAV server.
+* [**SFTP**](#sftp): SSH File Transfer Protocol.
+* [**FTP with TLS/SSL**](#ftps) (FTPS): File Transfer Protocol secured with TLS.
+* [**Amazon S3**](#amazon-s3): object storage on Amazon Web Services, with an access key.
+* [**Amazon S3 with IAM role**](#amazon-s3-with-iam-role): object storage on Amazon Web Services, through a role in your account.
+* [**S3-compatible storage**](#s3-compatible-storage): object storage with an S3 API, such as Wasabi, Backblaze B2 or Cloudflare R2.
+* [**WebDAV**](#webdav): file sharing protocol over HTTPS, used by Nextcloud, ownCloud and others.
 * [**Box**](#box): cloud content management and storage platform.
 
 ## Adding a connection
@@ -56,7 +56,7 @@ When the test succeeds, the server's host key is shown and pinned with the conne
 * `Username` and `Password`.
 * `TLS`: **Explicit (AUTH TLS)**, the default and the common one, where the connection is upgraded after connecting, or **Implicit**, where it is TLS from the first byte, usually on port `990`.
 
-The server's certificate is always verified. A server with a self-signed or expired certificate can't be connected to.
+The server's certificate is always verified. A server with a self-signed or expired certificate can't be connected to. Plain FTP, without TLS, is not supported.
 
 ### Amazon S3 {#amazon-s3}
 
