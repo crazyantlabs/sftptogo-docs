@@ -130,7 +130,7 @@ Before you start, you need an SFTP To Go organization on a plan that includes co
    ![The Add connection dialog with Box chosen: a Name field holding Finance Box, a note saying that Box opens in a new window where you sign in and allow SFTP To Go to read and write files in your Box account, and the Connect with Box button](../../static/img/connections-box-add-dialog.png)
 
 5. Sign in to Box with the account to connect, and allow SFTP To Go to read and write files in that Box account.
-6. The Box window closes, and the connection is saved and tested. When the test passes, the dialog closes and the connection appears in the list as **Box · ** followed by the Box account's email address, such as **Box · jane.doe@example.com**.
+6. The Box window closes, and the connection is saved and tested. When the test passes, the dialog closes and the connection appears in the list named `Box ·` followed by the Box account's email address, such as `Box · jane.doe@example.com`.
 
 If the test fails, the connection is still saved, and the dialog says what went wrong. If you decline at Box, or close the Box window before finishing, nothing is saved.
 
@@ -161,7 +161,7 @@ To fix it, authorize SFTP To Go again from any of these:
 
 Sign in to Box in the window that opens and allow SFTP To Go access again. The same connection is updated and tested, so the automations that use it need no change. If you sign in as a different Box account, the connection uses that account from then on, so check that the folders your automations use are there. A disabled connection stays disabled after reconnecting; enable it to use it again.
 
-Editing a Box connection changes its name only; its account changes by reconnecting. Its details show the Box account it uses, such as **Jane Doe (jane.doe@example.com)**.
+Editing a Box connection changes its name only; its account changes by reconnecting. Its details show the Box account it uses, such as `Jane Doe (jane.doe@example.com)`.
 
 Deleting a Box connection also removes SFTP To Go's access to the Box account.
 
