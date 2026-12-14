@@ -134,9 +134,9 @@ Before you start, you need an SFTP To Go organization on a plan that includes co
 
 If the test fails, the connection is still saved, and the dialog says what went wrong. If you decline at Box, or close the Box window before finishing, nothing is saved.
 
-If your browser blocks the Box window, the dialog says so. Allow pop-ups for the dashboard and click **Try again**, or click **Continue in this tab** to sign in to Box in the current tab instead; you come back to the dashboard when you're done. While the Box window is open, **Open the window again** brings it to the front.
+You can also add a Box connection from an automation action, the same as other types: choose **+ New connection…** in its connection list, then follow the steps from step 2. When the test passes, the dialog closes and the new connection is selected in the action. If the test fails, the connection is still saved and selected, and the dialog says what went wrong.
 
-Box connections are added under **Settings → Connections & keys** only. An automation's **+ New connection** doesn't offer Box: add the connection first, then pick it in the automation.
+If your browser blocks the Box window, the dialog says so. Allow pop-ups for the dashboard and click **Try again**. Under **Settings → Connections & keys**, the dialog also offers **Continue in this tab**, to sign in to Box in the current tab and come back to the dashboard when you're done. It isn't offered from an automation, because it would leave the automation you're editing. While the Box window is open, **Open the window again** brings it to the front.
 
 #### Paths and access
 
