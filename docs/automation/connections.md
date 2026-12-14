@@ -4,7 +4,7 @@ title: 'Connecting to remote servers and storage'
 sidebar_position: 2
 ---
 
-Connections are the servers and storage your [automations](./automations) copy files to, such as a partner's SFTP server, a bucket in your own cloud account or a WebDAV server. Set one up once under **Settings → Connections & keys**, test it there, and reference it from automation actions by name. The credentials are entered once and never have to be put into an automation.
+Connections are the servers and storage your [automations](./automations) copy files to, such as a partner's SFTP server or your own cloud storage. Set one up once under **Settings → Connections & keys**, test it there, and reference it from automation actions by name. The credentials are entered once and never have to be put into an automation.
 
 :::info
 Connections are only available with certain plans. Read more about our different plans [here](https://sftptogo.com/pricing)
@@ -14,12 +14,13 @@ How many connections you can have is set by your plan. The **Connections** secti
 
 ## Supported types
 
-* [**SFTP**](#sftp): SSH File Transfer Protocol. A server reached over SSH, with a password or a private key.
-* [**FTP with TLS/SSL**](#ftps) (FTPS): File Transfer Protocol over TLS. An FTP server secured with TLS, explicit or implicit. Plain FTP is not supported.
-* [**Amazon S3**](#amazon-s3): a bucket in your AWS account, with an access key.
-* [**Amazon S3 with IAM role**](#amazon-s3-with-iam-role): a bucket reached through a role in your own AWS account, so no keys are stored.
-* [**S3-compatible storage**](#s3-compatible-storage): any other service that speaks the S3 API, such as MinIO, Wasabi, Backblaze B2, Cloudflare R2 or DigitalOcean Spaces.
-* [**WebDAV**](#webdav): Nextcloud, ownCloud, or any WebDAV server.
+* [**SFTP**](#sftp): SSH File Transfer Protocol.
+* [**FTP with TLS/SSL**](#ftps) (FTPS): File Transfer Protocol secured with TLS.
+* [**Amazon S3**](#amazon-s3): object storage on Amazon Web Services, with an access key.
+* [**Amazon S3 with IAM role**](#amazon-s3-with-iam-role): object storage on Amazon Web Services, through a role in your account.
+* [**S3-compatible storage**](#s3-compatible-storage): object storage with an S3 API, such as Wasabi, Backblaze B2 or Cloudflare R2.
+* [**WebDAV**](#webdav): file sharing protocol over HTTPS, used by Nextcloud, ownCloud and others.
+* [**Box**](#box): cloud content management and storage platform.
 
 ## Adding a connection
 
@@ -31,6 +32,8 @@ Under **Settings → Connections & keys**, click **Add connection**, choose the 
 * `Remote path` (optional): a path on the remote that this connection is limited to. Everything an automation does through the connection stays under it, so a connection scoped to `/incoming` can't reach `/` even if an action asks to. Leave it blank to allow the whole account or bucket.
 
 Click **Test and add**. The connection is tested first and saved only if the test passes. See [Testing a connection](#testing-a-connection).
+
+Instead of entering credentials, you authorize SFTP To Go to access a Box account. See [Box](#box).
 
 ### SFTP {#sftp}
 
@@ -53,7 +56,7 @@ When the test succeeds, the server's host key is shown and pinned with the conne
 * `Username` and `Password`.
 * `TLS`: **Explicit (AUTH TLS)**, the default and the common one, where the connection is upgraded after connecting, or **Implicit**, where it is TLS from the first byte, usually on port `990`.
 
-The server's certificate is always verified. A server with a self-signed or expired certificate can't be connected to.
+The server's certificate is always verified. A server with a self-signed or expired certificate can't be connected to. Plain FTP, without TLS, is not supported.
 
 ### Amazon S3 {#amazon-s3}
 
@@ -112,6 +115,62 @@ A Nextcloud or ownCloud account with two-factor authentication needs an **app pa
 :::
 
 SharePoint is not supported through WebDAV.
+
+### Box {#box}
+
+Connect a Box account to send files to its folders, including folders shared with it, and collect files from them with [automations](./automations). You set it up by authorizing SFTP To Go to access the Box account.
+
+Before you start, you need an SFTP To Go organization on a plan that includes connections ([plans and pricing](https://sftptogo.com/pricing)), and the Box account to connect.
+
+1. In the SFTP To Go dashboard, go to **Settings → Connections & keys** and click **Add connection**.
+2. Choose **Box** and click **Next**.
+3. Enter a `Name` to recognize the connection by, such as `Finance Box`.
+4. Click **Connect with Box**. Box opens in a new window.
+
+   ![The Add connection dialog with Box chosen: a Name field holding Finance Box, a note saying that Box opens in a new window where you sign in and allow SFTP To Go to read and write files in your Box account, and the Connect with Box button](../../static/img/connections-box-add-dialog.png)
+
+5. Sign in to Box with the account to connect, and allow SFTP To Go to read and write files in that Box account.
+6. The Box window closes, and the connection is saved and tested. When the test passes, the dialog closes and the connection appears in the list named `Box ·` followed by the Box account's email address, such as `Box · jane.doe@example.com`.
+
+If the test fails, the connection is still saved, and the dialog says what went wrong. If you decline at Box, or close the Box window before finishing, nothing is saved.
+
+You can also add a Box connection from an automation action, the same as other types: choose **+ New connection…** in its connection list, then follow the steps from step 2. When the test passes, the dialog closes and the new connection is selected in the action. If the test fails, the connection is still saved and selected, and the dialog says what went wrong.
+
+If your browser blocks the Box window, the dialog says so. Allow pop-ups for the dashboard and click **Try again**. Under **Settings → Connections & keys**, the dialog also offers **Continue in this tab**, to sign in to Box in the current tab and come back to the dashboard when you're done. It isn't offered from an automation, because it would leave the automation you're editing. While the Box window is open, **Open the window again** brings it to the front.
+
+#### Paths and access
+
+* In automation actions, the leading `/` of a path on a Box connection is the Box account's **All Files**. `/Finance/Inbound/` is the `Inbound` folder inside the `Finance` folder at the top of **All Files**. Folders shared with the account are found where they appear in its **All Files**.
+* A Box connection has no remote path: it reaches everything its Box account can reach.
+
+:::tip Connect with a dedicated Box user
+Because a connection can reach everything its Box account can, connect with a Box user created for the purpose, such as `sftptogo@example.com`, rather than a person's own account. Share with that user only the folders your automations need, with the access they need: moving a file out of Box needs permission to delete it there.
+:::
+
+When your company's Box admin restricts third-party apps, Box says SFTP To Go is disabled by your Box administrator when you sign in. Ask your Box admin to make SFTP To Go available in the Box Admin Console, under **Integrations**. Box's article [Disabled by Administrator: Cannot Use Application](https://support.box.com/hc/en-us/articles/360044195053-Disabled-by-Administrator-Cannot-Use-Application) shows how.
+
+#### Reconnecting to Box
+
+Box can stop accepting a connection: for example, when SFTP To Go's access is removed from the Box account, or when the Box user is deactivated because they left the company. Automation runs that use the connection then fail and the connection is marked **Failing**, saying that Box rejected the connection's authorization or no longer accepts it.
+
+To fix it, authorize SFTP To Go again from any of these:
+
+* **Reconnect to Box** in the menu next to the connection. It is always there.
+* **Reconnect** under **Box account** when you edit the connection.
+* **Reconnect** next to the **Failing** badge, shown once Box no longer accepts the connection's authorization.
+
+Sign in to Box in the window that opens and allow SFTP To Go access again. The same connection is updated and tested, so the automations that use it need no change. If you sign in as a different Box account, the connection uses that account from then on, so check that the folders your automations use are there. A disabled connection stays disabled after reconnecting; enable it to use it again.
+
+Editing a Box connection changes its name only; its account changes by reconnecting. Its details show the Box account it uses, such as `Jane Doe (jane.doe@example.com)`.
+
+Deleting a Box connection also removes SFTP To Go's access to the Box account.
+
+#### How Box handles files
+
+* Names in Box are not case-sensitive: `Report.csv` and `report.csv` are the same name, so two files whose names differ only in case can't be in the same Box folder.
+* A file that a **Move file or folder** action takes out of Box goes to the Box trash, or is removed, as the Box account's settings say.
+* The largest file Box accepts depends on the Box plan of the folder's owner. See Box's [maximum file size](https://support.box.com/hc/en-us/articles/360043697314-Understand-the-Maximum-File-Size-You-Can-Upload-to-Box). The [transfer limits](./automations#copy-or-move-to-a-connection) of automations apply as well.
+* When Box limits how fast the account can make requests, the transfer is retried automatically.
 
 ## Testing a connection
 
