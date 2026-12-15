@@ -135,7 +135,7 @@ Each item includes a menu button (...) for actions such as:
 
 ### Searching, sorting and filtering
 
-When your organization turns on [advanced search](../getting-started/organization-settings#advanced-search), the file browser adds a search box, filters and sortable columns.
+When your organization turns on [advanced search](../getting-started/organization-settings#advanced-search), the file browser adds a search box, filters and sortable columns. Advanced search is currently in **Beta**.
 
 #### Searching
 
@@ -161,6 +161,8 @@ Use the filters beside the search box to narrow the list. With a search, they na
 * **Type**: select one or more types, such as **Folders**, **Documents**, **PDFs**, **Pictures**, **Spreadsheets** or **Other**.
 * **Modified**: select a quick range, from **Past 5 minutes** to **Past year**, or set a custom range with **On or after** and **On or before**, then click **Apply**.
 * **Size**: select a preset, from **Tiny** (under 100 KB) to **Massive** (over 1 GB), or set a custom range with **Greater than** and **Less than**, then click **Apply**.
+
+The **Modified** and **Size** filters return files only, not folders.
 
 To clear a filter, click the × beside it.
 

@@ -30,7 +30,7 @@ The sections, in the order the sidebar lists them:
 | [Audit logs](#audit-logs) | Viewing, exporting and streaming audit logs |
 | [Network](#network) | Servers, domains and inbound rules |
 | [Connections & keys](#connections-and-keys) | Connections, outbound IP addresses and encryption keys |
-| [Web portal](#web-portal) | The portal login link, public business information, branding and advanced search |
+| [Web portal](#web-portal) | The portal login link, public business information, branding and advanced search _(Beta)_ |
 | [Usage](#usage) | Your usage metrics |
 | [Billing](#billing) | Your subscription and billing portal |
 
@@ -331,6 +331,10 @@ The icon serves as your site's favicon and the primary logo, unless you choose t
 :::
 
 ### Advanced search
+
+:::info
+Advanced search is currently in **Beta**. Please report any issues to support.
+:::
 
 Advanced search lets your web portal users search, filter and sort the files and folders they can access. Refer to [Searching, sorting and filtering](../how-to-connect/connect-web-portal#searching-sorting-and-filtering) for how it works in the web portal.
 
