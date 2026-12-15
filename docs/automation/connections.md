@@ -19,6 +19,7 @@ How many connections you can have is set by your plan. The **Connections** secti
 * [**Amazon S3**](#amazon-s3): object storage on Amazon Web Services, with an access key.
 * [**Amazon S3 with IAM role**](#amazon-s3-with-iam-role): object storage on Amazon Web Services, through a role in your account.
 * [**S3-compatible storage**](#s3-compatible-storage): object storage with an S3 API, such as Wasabi, Backblaze B2 or Cloudflare R2.
+* [**Azure Blob Storage**](#azure-blob): object storage on Microsoft Azure, with an account key or a SAS URL.
 * [**WebDAV**](#webdav): file sharing protocol over HTTPS, used by Nextcloud, ownCloud and others.
 * [**Box**](#box): cloud content management and storage platform.
 
@@ -29,7 +30,7 @@ Under **Settings → Connections & keys**, click **Add connection**, choose the 
 * `Name`: a label to recognize the connection by, such as the partner or system it reaches.
 * `Type`: the type chosen on the first step. It can't be changed once the connection is saved, because every automation using the connection would silently start pointing somewhere else; add a new connection instead. The exception is the three Amazon S3 and S3-compatible types, which are one kind of connection and can be switched between when editing.
 * The server or storage details and credentials for that type, described below.
-* `Remote path` (optional): a path on the remote that this connection is limited to. Everything an automation does through the connection stays under it, so a connection scoped to `/incoming` can't reach `/` even if an action asks to. Leave it blank to allow the whole account or bucket.
+* `Remote path` (optional): a path on the remote that this connection is limited to. Everything an automation does through the connection stays under it, so a connection scoped to `/incoming` can't reach `/` even if an action asks to. Leave it blank to allow the whole account, bucket or container.
 
 Click **Test and add**. The connection is tested first and saved only if the test passes. See [Testing a connection](#testing-a-connection).
 
@@ -104,6 +105,85 @@ Any other service that speaks the S3 API: MinIO, Wasabi, Backblaze B2, Cloudflar
 A Google Cloud Storage bucket can be connected this way through its S3 interoperability. In the Google Cloud console, under **Cloud Storage → Settings → Interoperability**, create an HMAC key for a service account that can read and write the bucket, then use `https://storage.googleapis.com` as the `Endpoint URL`, the HMAC access key and secret as the key pair, and leave `Region` blank.
 :::
 
+<a id="azure-blob-storage"></a>
+
+### Azure Blob Storage {#azure-blob}
+
+A container in your Azure storage account. Accounts with a hierarchical namespace (Azure Data Lake Storage) use this type too. Azure, Azure Government and Azure China (21Vianet) are supported.
+
+Choose how SFTP To Go signs in under `Authentication`:
+
+* **SAS URL**: a link you create in Azure (SAS stands for shared access signature). It can be limited to one container, to the permissions you select and to an end date. We recommend it when the connection needs only one container.
+* **Account key**: one of the storage account's two access keys. It opens the whole storage account, with every container in it, and works until you rotate it in Azure. Choose it only when that much access is acceptable and you don't want an expiry date to keep track of.
+
+Signing in with Microsoft Entra ID directly is not supported, but a SAS URL can be signed with it. See [When key access is turned off](#azure-blob-key-access).
+
+#### Connecting with a SAS URL {#azure-blob-sas-url}
+
+1. In the Azure portal, open your storage account's list of containers. On the container's row, open the **...** menu and select **Generate SAS**. Microsoft's article [Generate a shared access signature](https://learn.microsoft.com/en-us/azure/storage/blobs/blob-containers-portal#generate-a-shared-access-signature) shows each step.
+2. Under **Permissions**, select what your automations need:
+
+   | To | Permissions |
+   | --- | --- |
+   | Copy files from Azure | Read, List |
+   | Move files from Azure | Read, List, Delete |
+   | Copy or move files to Azure | Read, List, Write, Create |
+
+3. Set the expiry date, and leave **Allowed IP addresses** blank. To limit addresses, use the [storage account's firewall](#azure-blob-firewall) instead.
+4. Click **Generate SAS token and URL**, and copy the **Blob SAS URL**. Azure shows it only once.
+5. In the SFTP To Go dashboard, go to **Settings → Connections & keys**, click **Add connection**, choose **Azure Blob Storage** and click **Next**.
+6. Enter a `Name`, choose **SAS URL** and paste the whole URL into `SAS URL`. The storage account, cloud and container are read from it.
+
+   ![The Add connection dialog for Azure Blob Storage with SAS URL chosen: the concealed SAS URL field, the permissions to select in Azure, and the optional Remote path field](../../static/img/connections-azure-blob-sas-url.png)
+
+7. Click **Test and add**.
+
+A SAS URL for the whole storage account works too. Create it with the **Blob** service and the **Container** and **Object** resource types allowed, as well as the permissions in step 2. It names no container, so the dialog asks for one in `Container`.
+
+A SAS URL for one file or folder, or on a custom domain, isn't accepted.
+
+#### Connecting with an account key {#azure-blob-account-key}
+
+* `Cloud`: **Azure**, **Azure Government** or **Azure China**.
+* `Storage account name`: the account's name, without the rest of its address.
+* `Container`: the container's name, without a path. To use one folder in it, enter the folder in `Remote path`.
+* `Account key`: one of the two keys under **Access keys** in the Azure portal. Copy the key itself, not the connection string. Microsoft's article [View account access keys](https://learn.microsoft.com/en-us/azure/storage/common/storage-account-keys-manage#view-account-access-keys) shows where to find it.
+
+![The Add connection dialog for Azure Blob Storage with Account key chosen: the Cloud, Storage account name, Container and Account key fields, and a warning that an account key opens the whole storage account](../../static/img/connections-azure-blob-account-key.png)
+
+After you rotate a key in Azure, the connections that use it stop working, and so do those with a SAS URL signed with it. Edit each one and enter the new key or SAS URL.
+
+#### When a SAS URL expires {#azure-blob-sas-expiry}
+
+Transfers fail once the SAS URL expires. From 7 days before that, the connection shows a warning in the **Connections** list.
+
+To replace the SAS URL, create a new one in Azure for the same container, edit the connection, paste it into `SAS URL` and click **Test and save**. Your automations need no change. If the old URL had already expired, check that the connection is [enabled](#enabling-disabling-and-deleting) and that its automations aren't [paused](./automations#when-an-automation-fails).
+
+:::note
+When a stored access policy in Azure sets the expiry date or the permissions, the SAS URL doesn't include them. The dashboard then can't show them, and can't warn you before an expiry date that the policy sets.
+:::
+
+#### When key access is turned off {#azure-blob-key-access}
+
+A storage account can have key access turned off (**Allow storage account key access** in Azure). Azure then refuses its account keys, and SAS URLs signed with them.
+
+Use a user delegation SAS instead, which is signed with Microsoft Entra ID: when you generate the SAS, choose **User delegation key** as the **Signing method**. It allows only what the person who creates it is also allowed to do in that container. It lasts 7 days at most, so you need to replace it on the connection at least every 7 days.
+
+#### Allowing our IP addresses in Azure {#azure-blob-firewall}
+
+When the storage account's firewall allows only selected networks, add every address of the region your SFTP To Go storage is in. [Allowing our IP addresses](./automations#allowing-our-ip-addresses) lists them by region.
+
+In the Azure portal, open the storage account and select **Networking** under **Security + networking**. Under **Resource settings: Virtual networks, IP addresses, and exceptions**, select **View**, enter each address on its own, without a range such as `/32`, and click **Save**. Microsoft's article [Create an IP network rule for Azure Storage](https://learn.microsoft.com/en-us/azure/storage/common/storage-network-security-ip-address-range) shows the steps.
+
+SFTP To Go connects over the internet from outside Azure, so these IP address rules are what lets it in. Virtual network rules and the exception for trusted Azure services don't apply to it. A storage account with public network access disabled can't be connected to.
+
+#### Limits for Azure Blob Storage
+
+* The [transfer limits](./automations#copy-or-move-to-a-connection) of automations apply, including the fifteen minutes a transfer can take.
+* A file in the Archive tier can't be copied, moved or overwritten until you [rehydrate it](https://learn.microsoft.com/en-us/azure/storage/blobs/archive-rehydrate-overview) to another tier in Azure, which can take hours.
+* A file protected by a retention policy or a legal hold can be copied from Azure, but not deleted there. A **Move file or folder** action then leaves it in both places, and the run says so.
+* The `$web`, `$root` and `$logs` containers aren't supported.
+
 ### WebDAV {#webdav}
 
 * `URL`: the WebDAV address, for example `https://cloud.example.com/remote.php/dav/files/you` for Nextcloud. It must be an `https://` address.
@@ -174,7 +254,7 @@ Deleting a Box connection also removes SFTP To Go's access to the Box account.
 
 ## Testing a connection
 
-Saving a connection tests it first: **Test and add**, or **Test and save** for an edit, connects to the server or storage, signs in with the details in the form, and lists the folder. If that passes, the connection is saved. If not, nothing is saved and it says what went wrong: the credentials were rejected, the host couldn't be reached, the certificate couldn't be verified, the bucket or folder doesn't exist, or the role couldn't be assumed.
+Saving a connection tests it first: **Test and add**, or **Test and save** for an edit, connects to the server or storage, signs in with the details in the form, and lists the folder. If that passes, the connection is saved. If not, nothing is saved and it says what went wrong: the credentials were rejected, the host couldn't be reached, the certificate couldn't be verified, the bucket, container or folder doesn't exist, or the role couldn't be assumed.
 
 An edit that changes only the name is saved without a test. When editing anything else, the test uses the stored credentials for anything you haven't retyped, so you don't have to re-enter a password to change the remote path.
 
@@ -204,9 +284,9 @@ When automations use a connection, the list also shows what the last use found: 
 ## Security
 
 * Credentials are stored securely in a dedicated secrets store, **encrypted at rest** and **separately from your automations**.
-* Neither a password, a private key, nor an access key is **ever shown again** after it is saved, or included in any API response. Only whether one is stored is reported.
+* A password, private key, access key, account key or SAS URL is **never shown again** after it is saved, and never included in any API response. Only whether one is stored is reported.
 * A connection that uses a role in your AWS account stores nothing secret at all.
 * Connections can only reach public addresses. A server or endpoint on a private network can't be connected to.
 * Connections always reach your servers from a fixed set of IP addresses: those of the region your storage is in. If a server only accepts connections from known addresses, add every one of [our addresses](./automations#allowing-our-ip-addresses) to its allowlist, or **all** of your storage region's addresses, never just one.
 * Files sent to or fetched from a connection are transferred from the region your storage is in, directly to or from the server, without passing through any of our other regions.
-* Adding, editing, deleting and testing a connection are recorded in your [audit logs](../security/audit-logs). Passwords, keys and secrets are never logged.
+* Adding, editing, deleting and testing a connection are recorded in your [audit logs](../security/audit-logs). Passwords, keys, SAS URLs and secrets are never logged.
