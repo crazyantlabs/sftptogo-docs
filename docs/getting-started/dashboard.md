@@ -21,16 +21,16 @@ Read more about managing credentials [here](creating-and-modifying-users.md).
 
 The dashboard menu takes you to your organization's pages, such as **Credentials**, **File browser** and **Settings**. By default it's a sidebar on the left, with **Support** and your profile at the bottom:
 
-- On a large screen, click the button beside the logo to collapse the sidebar to icons and give the page more room. Click it again to expand it.
-- The bar above the page shows your organization's name, on a large screen. If you belong to more than one organization, click the name to switch to another.
-- On a phone or tablet, tap the button beside the logo to open the sidebar.
+- On a large screen, click the button at the top of the sidebar to collapse it to icons and give the page more room. Click it again to expand it.
+- Also on a large screen, a bar above the page shows your organization's name. If you belong to more than one organization, click the name to switch to another.
+- On a small screen, such as a phone, tap the button beside the logo to open the sidebar.
 - Click your profile to open your account settings, switch organization, change the theme or layout, or sign out.
 
 ### Switching between the sidebar and tabs {#layout}
 
 You can show the menu as a row of tabs at the top of the page instead:
 
-1. Open your profile menu: click your profile at the bottom of the sidebar or, with tabs, your avatar at the top-right corner. On a phone or tablet, tap the menu button at the top of the page first.
+1. Open your profile menu: click your profile at the bottom of the sidebar or, with tabs, your avatar at the top-right corner. On a small screen, tap the menu button at the top of the page first.
 2. Next to **Layout**, select **Tabs** or **Sidebar**.
 
 The layout changes right away. Your browser remembers it, so choose it again in each browser you use.

@@ -4,7 +4,7 @@ title: 'Account settings'
 sidebar_position: 50
 ---
 
-Account settings is where you manage your personal profile, preferences, sign-in security and email notifications. To open it, click your profile at the bottom of the dashboard's sidebar, or your avatar in the header if there's no sidebar, and then click **Account settings**.
+Account settings is where you manage your personal profile, preferences, sign-in security and email notifications. To open it, click your profile at the bottom of the dashboard's sidebar, or your avatar in the header if there's no sidebar, and then click **Account settings**. On a small screen, tap the menu button at the top of the page first.
 
 ## Finding a setting {#finding-a-setting}
 
