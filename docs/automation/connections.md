@@ -109,7 +109,7 @@ A Google Cloud Storage bucket can be connected this way through its S3 interoper
 
 ### Azure Blob Storage {#azure-blob}
 
-A container in your Azure storage account. Accounts with a hierarchical namespace (Azure Data Lake Storage) use this type too. Azure, Azure Government and Azure China (21Vianet) are supported.
+A container in your Azure storage account. Accounts with a hierarchical namespace (Azure Data Lake Storage) use this type too. The storage account can be in Azure, Azure Government or Azure China (21Vianet).
 
 Choose how SFTP To Go signs in under `Authentication`:
 
@@ -129,16 +129,16 @@ Signing in with Microsoft Entra ID directly is not supported, but a SAS URL can 
    | Move files from Azure | Read, List, Delete |
    | Copy or move files to Azure | Read, List, Write, Create |
 
-3. Set the expiry date, and leave **Allowed IP addresses** blank. To limit addresses, use the [storage account's firewall](#azure-blob-firewall) instead.
+3. Set the expiry date you want, as Azure fills in one that is only a short time away. Leave **Allowed IP addresses** blank. To limit addresses, use the [storage account's firewall](#azure-blob-firewall) instead.
 4. Click **Generate SAS token and URL**, and copy the **Blob SAS URL**. Azure shows it only once.
 5. In the SFTP To Go dashboard, go to **Settings → Connections & keys**, click **Add connection**, choose **Azure Blob Storage** and click **Next**.
 6. Enter a `Name`, choose **SAS URL** and paste the whole URL into `SAS URL`. The storage account, cloud and container are read from it.
 
    ![The Add connection dialog for Azure Blob Storage with SAS URL chosen: the concealed SAS URL field, the permissions to select in Azure, and the optional Remote path field](../../static/img/connections-azure-blob-sas-url.png)
 
-7. Click **Test and add**.
+7. Click **Test and add**. The test checks that SFTP To Go can list the container. When the SAS URL is missing another permission, the automations that need it fail, and the run says so.
 
-A SAS URL for the whole storage account works too. Create it with the **Blob** service and the **Container** and **Object** resource types allowed, as well as the permissions in step 2. It names no container, so the dialog asks for one in `Container`.
+A SAS URL for the whole storage account works too, but it opens every container in the account. To create one, open the storage account in the Azure portal and select **Shared access signature** under **Security + networking**. Allow the **Blob** service, the **Container** and **Object** resource types, and the permissions in step 2, then copy the **Blob service SAS URL**. It names no container, so the dialog asks for one in `Container`.
 
 A SAS URL for one file or folder, or on a custom domain, isn't accepted.
 
@@ -167,21 +167,24 @@ When a stored access policy in Azure sets the expiry date or the permissions, th
 
 A storage account can have key access turned off (**Allow storage account key access** in Azure). Azure then refuses its account keys, and SAS URLs signed with them.
 
-Use a user delegation SAS instead, which is signed with Microsoft Entra ID: when you generate the SAS, choose **User delegation key** as the **Signing method**. It allows only what the person who creates it is also allowed to do in that container. It lasts 7 days at most, so you need to replace it on the connection at least every 7 days.
+Use a user delegation SAS instead, which is signed with Microsoft Entra ID: when you generate the SAS, choose **User delegation key** as the **Signing method**. The person who creates it needs an Azure role that gives access to the files, such as **Storage Blob Data Contributor** on the storage account, or **Storage Blob Data Reader** if you only copy files from Azure. The SAS URL never allows more than that person's own role does.
+
+A user delegation SAS lasts 7 days at most, so replace it on the connection before each one expires. The connection shows the expiry warning all the time, because the warning starts 7 days before.
 
 #### Allowing our IP addresses in Azure {#azure-blob-firewall}
 
 When the storage account's firewall allows only selected networks, add every address of the region your SFTP To Go storage is in. [Allowing our IP addresses](./automations#allowing-our-ip-addresses) lists them by region.
 
-In the Azure portal, open the storage account and select **Networking** under **Security + networking**. Under **Resource settings: Virtual networks, IP addresses, and exceptions**, select **View**, enter each address on its own, without a range such as `/32`, and click **Save**. Microsoft's article [Create an IP network rule for Azure Storage](https://learn.microsoft.com/en-us/azure/storage/common/storage-network-security-ip-address-range) shows the steps.
+In the Azure portal, open the storage account and select **Networking** under **Security + networking**. Under **Resource settings: Virtual networks, IP addresses, and exceptions**, select **View**, enter each address on its own, without `/32`, and click **Save**. Microsoft's article [Create an IP network rule for Azure Storage](https://learn.microsoft.com/en-us/azure/storage/common/storage-network-security-ip-address-range) shows the steps.
 
 SFTP To Go connects over the internet from outside Azure, so these IP address rules are what lets it in. Virtual network rules and the exception for trusted Azure services don't apply to it. A storage account with public network access disabled can't be connected to.
 
 #### Limits for Azure Blob Storage
 
-* The [transfer limits](./automations#copy-or-move-to-a-connection) of automations apply, including the fifteen minutes a transfer can take.
+* The [transfer limits](./automations#copy-or-move-to-a-connection) of automations apply.
 * A file in the Archive tier can't be copied, moved or overwritten until you [rehydrate it](https://learn.microsoft.com/en-us/azure/storage/blobs/archive-rehydrate-overview) to another tier in Azure, which can take hours.
-* A file protected by a retention policy or a legal hold can be copied from Azure, but not deleted there. A **Move file or folder** action then leaves it in both places, and the run says so.
+* A file protected by a retention policy or a legal hold can be copied from Azure, but not overwritten or deleted there. A **Move file or folder** action copies it, then fails because it can't delete the original. The file is then in both places, and the run says so.
+* Unless the storage account has a hierarchical namespace, a folder in Azure exists only while there are files in it. After a move takes out the last file, the folder is gone, and an action that collects files from it fails until new files arrive.
 * The `$web`, `$root` and `$logs` containers aren't supported.
 
 ### WebDAV {#webdav}
@@ -279,7 +282,7 @@ Use the menu next to a connection to:
 * **Disable**: take the connection out of service without deleting it. Any automation action that uses it fails until it is enabled again.
 * **Delete**: remove the connection. Any automation action that references it will fail when it next runs, so update those actions first.
 
-When automations use a connection, the list also shows what the last use found: **Failing**, with the reason, when the credentials were rejected, the host couldn't be reached, its certificate couldn't be verified, or the host key changed. Fix the cause, test, and enable the connection again if it was disabled. Then check the automations that use it: one that failed ten times in a row was [paused](./automations#when-an-automation-fails) as well, and stays paused until you click **Resume**. The warning clears the next time an automation uses the connection successfully, or when a test of the connection as saved passes.
+When automations use a connection, the list also shows what the last use found: **Failing**, with the reason, when the credentials were rejected, access was refused, the host couldn't be reached, its certificate couldn't be verified, the host key changed, or the storage account or container wasn't found. Fix the cause, test, and enable the connection again if it was disabled. Then check the automations that use it: one that failed ten times in a row was [paused](./automations#when-an-automation-fails) as well, and stays paused until you click **Resume**. The warning clears the next time an automation uses the connection successfully, or when a test of the connection as saved passes.
 
 ## Security
 

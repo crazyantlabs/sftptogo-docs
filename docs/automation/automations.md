@@ -148,7 +148,7 @@ If the remote refuses the credentials, can't be reached, or presents a changed S
 
 ### Copy or move from a connection
 
-A **Copy file or folder** or **Move file or folder** action can also bring files in from a [connection](./connections): set the source to **Custom…** and pick the connection in the **Source connection** list. This is how you collect what a partner leaves for you, for example every night on a schedule. A copy leaves the files where they are on the remote. A move deletes each file there once it has arrived in your storage, so the next run does not collect it again; the folders on the remote stay as they are.
+A **Copy file or folder** or **Move file or folder** action can also bring files in from a [connection](./connections): set the source to **Custom…** and pick the connection in the **Source connection** list. This is how you collect what a partner leaves for you, for example every night on a schedule. A copy leaves the files where they are on the remote. A move deletes each file there once it has arrived in your storage, so the next run does not collect it again; the folders on the remote stay as they are, except in object storage, where a folder can disappear with its last file.
 
 * `Connection`: one of your enabled connections, or a new one.
 * `Path`: the file or folder to bring in. It must start with `/`, which stands for the connection's remote path (for example, `/outgoing/report.csv`), and a folder ends with `/`. Variables and expressions are supported.
