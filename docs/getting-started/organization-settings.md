@@ -350,6 +350,10 @@ After you turn it on, the section shows **Preparing the search index…**, then 
 
 To remove search, sorting and filtering from the web portal, turn off **Enable advanced search** and click **Save and set live**. The web portal goes back to plain folder listings, including for users already signed in, the next time they open a folder.
 
+:::note
+If your organization uses its own S3 bucket and you remove SFTP To Go's access to it, turn off advanced search as well. Until you do, search keeps showing the names and sizes of files it already found, although their contents can't be opened.
+:::
+
 :::info
 This feature is only available with certain plans. Read more about our different plans [here](https://sftptogo.com/pricing)
 :::
