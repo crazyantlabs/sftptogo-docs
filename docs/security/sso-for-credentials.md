@@ -35,7 +35,7 @@ Your organization's default credentials can't be linked. They are the only crede
 
 ## Setting up SSO for credentials {#setting-up}
 
-1. Click **Settings** in the dashboard menu, then select **Security** in the **Organization settings** sidebar. **Authentication methods** is the first block. You can also type `sso` in the sidebar's **Search** box.
+1. Click **Settings** in the dashboard menu, then select **Security** in the settings menu. **Authentication methods** is the first block. You can also type `sso` in the settings search box.
 2. Under **Single Sign-On (SSO)**, the status panel shows "SSO for credentials is **not configured**". Click **Set up**. The identity provider setup wizard opens in a new browser tab. Follow its steps to connect your identity provider.
 3. When the wizard is done, return to the settings tab. The status panel updates by itself and shows "SSO for credentials is **connected**". If it doesn't, click **Check again**.
 4. Turn on **Single Sign-On (SSO)** and click **Save authentication methods**.
@@ -132,7 +132,7 @@ A short-lived password:
 
 Short-lived passwords are allowed by default. To prevent them:
 
-1. Click **Settings** in the dashboard menu, then select **Security** in the **Organization settings** sidebar. **Short-lived passwords** comes right after **Authentication methods**.
+1. Click **Settings** in the dashboard menu, then select **Security** in the settings menu. **Short-lived passwords** comes right after **Authentication methods**.
 2. Turn off **Allow short-lived passwords** and click **Save short-lived password settings**.
 3. In **Turn off short-lived passwords**, click **Yes, turn off**.
 
@@ -145,7 +145,7 @@ If **Password** sign-in is off in your authentication methods, linked credential
 
 ### Setting the limits {#short-lived-password-limits}
 
-1. Click **Settings** in the dashboard menu, then select **Security** in the **Organization settings** sidebar. **Short-lived passwords** comes right after **Authentication methods**.
+1. Click **Settings** in the dashboard menu, then select **Security** in the settings menu. **Short-lived passwords** comes right after **Authentication methods**.
 2. In **Active passwords per set of credentials**, enter how many short-lived passwords each set of credentials can have active at once, from 1 to 5. The default is 5.
 3. In **Expires after**, enter how long after it is generated each new password expires, and choose a unit (seconds, minutes, hours or days). It can be from 1 minute to 7 days. The default is 1 hour.
 4. Click **Save short-lived password settings**.
@@ -189,7 +189,7 @@ There are two ways to turn SSO off.
 
 **Disable SSO for credentials** disconnects your identity provider:
 
-1. Click **Settings** in the dashboard menu, then select **Security** in the **Organization settings** sidebar. **Authentication methods** is the first block. You can also type `sso` in the sidebar's **Search** box.
+1. Click **Settings** in the dashboard menu, then select **Security** in the settings menu. **Authentication methods** is the first block. You can also type `sso` in the settings search box.
 2. In the SSO status panel, click **Disable**.
 3. Click **Yes, disable SSO**.
 
@@ -220,7 +220,7 @@ When your organization moves to a plan without SSO for credentials, these stop b
 These stay until an owner removes them: each set of credentials' SSO link, and your identity provider connection. On such a plan you can't set up SSO, see its status or generate new links, but you can remove what is left:
 
 - **Remove SSO** from credentials: on the credentials row, open the **...** menu and select **Remove SSO**.
-- **Disable** the connection: click **Settings** in the dashboard menu, then select **Security** in the **Organization settings** sidebar. In **Authentication methods**, a note under **Single Sign-On (SSO)** says that a connection is still set up, with a **Disable** button. [Disabling SSO for credentials](#turning-sso-off) works as on any plan. It removes every set of credentials' SSO link at once, so you don't need to remove SSO from each one first.
+- **Disable** the connection: click **Settings** in the dashboard menu, then select **Security** in the settings menu. In **Authentication methods**, a note under **Single Sign-On (SSO)** says that a connection is still set up, with a **Disable** button. [Disabling SSO for credentials](#turning-sso-off) works as on any plan. It removes every set of credentials' SSO link at once, so you don't need to remove SSO from each one first.
 
   ![Authentication methods on a plan without SSO for credentials: the Single Sign-On (SSO) method turned off with an upgrade prompt, and a note that an identity provider connection is still set up, with a Disable button](../../static/img/sso-credentials-after-downgrade.png)
 
