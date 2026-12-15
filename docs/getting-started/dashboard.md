@@ -30,7 +30,7 @@ The dashboard menu takes you to your organization's pages, such as **Credentials
 
 You can show the menu as a row of tabs at the top of the page instead:
 
-1. Open your profile menu: click your profile at the bottom of the sidebar or, with tabs, your avatar at the top-right corner. On a small screen, tap the menu button at the top of the page first.
+1. Open your profile menu: click your profile at the bottom of the sidebar or, with tabs, your avatar in the header. On a small screen, tap the menu button at the top of the page first.
 2. Next to **Layout**, select **Tabs** or **Sidebar**.
 
 The layout changes right away. Your browser remembers it, so choose it again in each browser you use.
