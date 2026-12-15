@@ -10,7 +10,7 @@ Email notifications on this page are sent by webhooks, which are deprecated. To 
 
 SFTP To Go's email notifications alert you when files are uploaded, downloaded or deleted. You can choose to receive notifications for all activities across your entire storage, or customize them to focus on specific files, paths, types, or even based on who performed the action.
 
-The **Webhooks** tab is shown only to organizations that already have a webhook. To add an email webhook, click **Webhooks** from the menu, and then click the `Add webhook` button.
+**Webhooks** appears in the dashboard menu only for organizations that already have a webhook. To add an email webhook, click **Webhooks** from the menu, and then click the `Add webhook` button.
 
 In the dialog that opens, fill out the following:
 

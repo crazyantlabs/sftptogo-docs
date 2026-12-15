@@ -62,7 +62,7 @@ People sign in with SSO from your web portal's sign-in page. If the [portal logi
 
 To let a person sign in with SSO, generate a one-time link for their credentials and send it to them.
 
-1. Open your organization's **Credentials** tab.
+1. Click **Credentials** in the dashboard menu.
 2. On the credentials row, open the **...** menu and select **Set up SSO**. The menu shows **Set up SSO** after **Single Sign-On (SSO)** is saved as an authentication method. While the credentials have a link that hasn't been used yet, the menu shows **Regenerate SSO link** instead.
 
    ![The credentials row menu with Set up SSO among Edit, Set password, Import SSH key and Deactivate](../../static/img/sso-credentials-menu-set-up.png)
@@ -92,7 +92,7 @@ To link the credentials to someone else after the link was used, remove SSO from
 
 ### Removing SSO from credentials {#removing-sso}
 
-1. Open your organization's **Credentials** tab.
+1. Click **Credentials** in the dashboard menu.
 2. On the credentials row, open the **...** menu and select **Remove SSO**.
 3. Click **Yes, remove SSO**.
 
@@ -239,7 +239,7 @@ If the credentials stay active, also do the following:
 - **Their password.** Linked credentials keep their own password. If **Password** sign-in is turned on, give the credentials a new password, so the person can't sign in with the old one: on the credentials row, open the **...** menu and select **Set password**.
 - **SSH keys.** If an admin added SSH keys to the credentials, delete them. If **SSH public key** sign-in is turned on, they keep working over SFTP after you remove SSO. Under [SSO only](#sso-only), they keep working until you remove SSO from the credentials or delete the key. Disabling the person at your identity provider doesn't stop a key.
 
-In both cases, check **share links**. Share links the person created keep working: turning SSO off and removing SSO from the credentials don't end them. Delete them from your organization's **Share links** tab. Refer to [Sharing files and folders](../getting-started/sharing-files-and-folders.md).
+In both cases, check **share links**. Share links the person created keep working: turning SSO off and removing SSO from the credentials don't end them. To delete them, click **Share links** in the dashboard menu. Refer to [Sharing files and folders](../getting-started/sharing-files-and-folders.md).
 
 ### Connections already open {#open-connections}
 
