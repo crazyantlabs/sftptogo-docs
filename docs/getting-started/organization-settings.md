@@ -7,11 +7,16 @@ Organization settings is where you manage your organization's details, team, sec
 
 ## Finding a setting {#finding-a-setting}
 
-The **Organization settings** sidebar lists the settings sections. Click a section to open it. Each section has its own page, and every setting in it is shown in full.
+The settings menu lists the settings sections. Click a section to open it. Each section has its own page, and every setting in it is shown in full.
+
+Where you find the settings menu depends on your [dashboard layout](./dashboard.md#layout):
+
+- **Sidebar**: the settings menu takes the place of the dashboard's pages in the sidebar. On a small screen, tap the menu button at the top of the page to open it. To go back to the page you came from, click **Settings**, with the left arrow, at the top of the menu.
+- **Tabs**: the settings menu is on the left of the page. On a phone, it's a row you can scroll sideways, below the search box.
 
 ![Organization settings, with the sidebar listing its sections and the General section open](../../static/img/organization-settings-general.png)
 
-To find a setting without knowing its section, type in the **Search** box at the top of the sidebar. Search matches setting names and common terms for them: for example, `2fa` finds **Multi-factor authentication**, and `ip` finds **Inbound rules**. The results show each setting with its section, and the sidebar shows how many results each section has. Click a result, or select it with the arrow keys and press `Enter`, to open its section at that setting.
+To find a setting without knowing its section, type in the search box above the sections. With the sidebar on a small screen, the search box is at the top of the page instead of in the menu. Search matches setting names and common terms for them: for example, `2fa` finds **Multi-factor authentication**, and `ip` finds **Inbound rules**. The results show each setting with its section, and the settings menu shows how many results each section has. Click a result, or select it with the arrow keys and press `Enter`, to open its section at that setting.
 
 ![Search results for "ip" in organization settings, with a result count next to each matching section](../../static/img/organization-settings-search.png)
 
@@ -19,7 +24,7 @@ To find a setting without knowing its section, type in the **Search** box at the
 Press `/` to jump to the search box, and `Esc` to clear it.
 :::
 
-The sections, in the order the sidebar lists them:
+The sections, in the order the settings menu lists them:
 
 | Section | What it holds |
 |---|---|
