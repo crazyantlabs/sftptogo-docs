@@ -251,3 +251,14 @@ footer {
 .openapi-tabs__container .openapi-schema__container:has(> .openapi-schema__property)::after {
   content: none;
 }
+
+/* The Dashboard link signed-in visitors see instead of Sign in and Free trial. */
+.navbar-dashboard-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.navbar-dashboard-link__icon {
+  flex-shrink: 0;
+}

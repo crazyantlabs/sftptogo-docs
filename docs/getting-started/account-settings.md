@@ -4,15 +4,15 @@ title: 'Account settings'
 sidebar_position: 50
 ---
 
-Account settings is where you manage your personal profile, preferences, sign-in security and email notifications. To open it, click your avatar at the top-right corner of the dashboard and then click **Account settings**.
+Account settings is where you manage your personal profile, preferences, sign-in security and email notifications. To open it, click your profile at the bottom of the dashboard's sidebar, and then click your name and email at the top of the menu. If there's no sidebar, click your avatar in the header, and then click **Account settings**. On a small screen, tap the menu button at the top of the page first.
 
 ## Finding a setting {#finding-a-setting}
 
-The **Account settings** sidebar lists the sections: **Profile**, **Preferences**, **Security**, **Notifications**, **Logins** and **Organizations**. Click a section to open it. Account settings opens on **Profile**.
+The settings menu lists the sections: **Profile**, **Preferences**, **Security**, **Notifications**, **Logins** and **Organizations**. Click a section to open it. Account settings opens on **Profile**. The menu is in the same place as the [organization settings menu](./organization-settings#finding-a-setting): in the dashboard's sidebar or, with tabs, on the page itself.
 
-![Account settings, with the sidebar listing its sections and the Security section open](../../static/img/account-settings-security.png)
+![Account settings, with the settings menu listing its sections and the Security section open](../../static/img/account-settings-security.png)
 
-To find a setting without knowing its section, type in the **Search** box at the top of the sidebar. Search matches setting names and common terms for them: for example, `2fa` finds **Multi-factor authentication**, and `timezone` finds **Time display**. Click a result, or select it with the arrow keys and press `Enter`, to open its section at that setting. Press `/` to jump to the search box, and `Esc` to clear it.
+To find a setting without knowing its section, type in the search box above the sections. With the sidebar on a small screen, the search box is at the top of the page instead of in the menu. Search matches setting names and common terms for them: for example, `2fa` finds **Multi-factor authentication**, and `timezone` finds **Time display**. Click a result, or select it with the arrow keys and press `Enter`, to open its section at that setting. Press `/` to jump to the search box, and `Esc` to clear it.
 
 Account settings search finds only your account's settings. To find an organization's settings, use the search in [organization settings](./organization-settings#finding-a-setting).
 
@@ -22,7 +22,13 @@ Under **Your details**, change your name and mobile phone number. To change your
 
 ## Preferences {#preferences}
 
+Under **General**, pick your **Home page** to start each session on the page you use most: **Credentials**, **File browser**, **Share links** or **Automations**. After you sign in, the dashboard opens that page in your organization. If you haven't picked one, it opens **Credentials**. If you signed in by following a link to another page, that page opens instead.
+
+Your home page is the same for every organization you belong to. If you belong to more than one, choose an organization after you sign in, and its home page opens.
+
 Under **Time display**, choose how the dashboard shows dates and times. Turn on **Use relative times** to show them relative to now, and pick a **Time format**: **System**, **12-hour** or **24-hour**.
+
+Click **Save preferences** to save your changes.
 
 ## Security {#security}
 
