@@ -19,13 +19,13 @@ The **Web portal** tab of the **Connect** dialog in the dashboard gives you the 
 4. Use the **Web portal address**: copy it, show its QR code to open it on a phone, or open it in a new tab. It's your organization's portal login link, the same as **Portal login link** in **Web portal** settings.
 5. Copy the **Username**. **Signs in with** lists how these credentials sign in, as your organization allows: **Password**, a code emailed to the credentials' email address, or **Single sign-on (SSO)**.
 
-   {/* Picture: the Connect dialog on its Web portal tab, with a demo web portal address and its copy, QR code and new tab buttons, the username, and Signs in with listing Password and a code emailed to a demo address. */}
+   ![The Connect dialog on its Web portal tab, with an example web portal address and its QR code, new tab and copy buttons, the username, and Signs in with listing Password and a code emailed to an example address](../../static/img/connect-dialog-web-portal.png)
 
 6. Click **Done**.
 
 To send the address to the person who uses the credentials, click **Copy instructions**. It copies the address, the username, how they sign in and a link to this page.
 
-If the tab shows a dot, these credentials can't sign in to the web portal right now, and the tab says why:
+If the tab shows an orange warning triangle, these credentials can't sign in to the web portal right now, and the tab says why:
 
 - **The web portal's login page is off.** Turn it on in **Web portal** settings. Refer to [Web portal](../getting-started/organization-settings#web-portal).
 - **Your inbound rules don't allow the web portal from any address.** Refer to [Inbound rules](../getting-started/organization-settings.md#inbound-network-rules).

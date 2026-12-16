@@ -20,7 +20,7 @@ Amazon S3 APIs are only available with certain plans. Read more about our differ
    - **Secret access key**: hidden until you click the show button.
    - **AWS CLI**: a command that lists your files, such as `aws s3 ls s3://bucket/ --region region`. Run `aws configure` with the keys first.
 
-   {/* Picture: the Connect dialog on its Amazon S3 tab, with demo bucket, region, access key ID, masked secret access key, the AWS CLI line and Code snippets. */}
+   ![The Connect dialog on its Amazon S3 tab, with an example bucket, region and access key ID, the secret access key shown masked, the AWS CLI command and the Code snippets link](../../static/img/connect-dialog-amazon-s3.png)
 
 5. Click **Done**.
 
@@ -34,7 +34,7 @@ Click **Copy instructions** at the bottom of the dialog. It copies the bucket, t
 
 ## When the Amazon S3 tab shows no key that works
 
-A dot on the **Amazon S3** tab means there is no key to connect with right now:
+An orange warning triangle on the **Amazon S3** tab means there is no key to connect with right now:
 
 - **These credentials have no Amazon S3 keys.**
 - **This key is inactive, so it can't be used.** Rotate the keys in the credentials' **Amazon S3 Access** section to get an active one.

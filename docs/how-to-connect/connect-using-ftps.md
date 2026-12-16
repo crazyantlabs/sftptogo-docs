@@ -17,7 +17,7 @@ FTPS is FTP secured with TLS, for apps and systems that don't support SFTP. Ever
    - **Password**: hidden until you click the show button.
    - **Address**: the same details as a single line, `ftpes://username@host`, for apps that take an address.
 
-   {/* Picture: the Connect dialog on its FTPS tab, with demo host, port 21 and the explicit TLS hint, username, masked password and address. */}
+   ![The Connect dialog on its FTPS tab, with an example host, port 21 and the note Explicit TLS (FTP over TLS), in passive mode, the username, the password shown masked and the address, each with a copy button](../../static/img/connect-dialog-ftps.png)
 
 5. Optional: open **Set up your app** for step-by-step help. Refer to [Setting up your app](#setting-up-your-app).
 6. Click **Done**.
@@ -30,7 +30,7 @@ FTPS signs in with a password. If your organization turns off password sign-in, 
 
 Open **Set up your app** on the **FTPS** tab and choose your app: **FileZilla**, **WinSCP**, **Cyberduck** or **Command line**. The steps use the app's own labels and the port shown on the tab. The **Command line** steps list your files with `curl --ssl-reqd --user username ftp://host:21/`.
 
-{/* Picture: Set up your app open on the FTPS tab, with FileZilla selected and its five steps. */}
+![Set up your app open on the FTPS tab, with FileZilla selected and its five steps](../../static/img/connect-dialog-ftps-set-up-your-app.png)
 
 Each app names explicit TLS its own way:
 
@@ -48,7 +48,7 @@ Click **Copy instructions** at the bottom of the dialog. It copies a ready-to-se
 
 ## When the FTPS tab says it can't connect
 
-A dot on the **FTPS** tab means these credentials can't connect with FTPS right now. The tab says why, with a link to the setting that fixes it:
+An orange warning triangle on the **FTPS** tab means these credentials can't connect with FTPS right now. The tab says why, with a link to the setting that fixes it:
 
 - **Your inbound rules don't allow FTPS from any address.** Refer to [Inbound rules](../getting-started/organization-settings.md#inbound-network-rules).
 - **Your organization allows no password these credentials can use.** Refer to [Authentication Methods](../getting-started/organization-settings.md#authentication-methods).
