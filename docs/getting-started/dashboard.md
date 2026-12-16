@@ -23,9 +23,9 @@ The dashboard menu takes you to your organization's pages, such as **Credentials
 
 - On a large screen, click the button at the top of the sidebar to collapse it to icons and give the page more room. Click it again to expand it.
 - On a small screen, such as a phone, tap the menu button beside your organization's name to open the sidebar.
-- The bar at the top of the page shows your organization's name. If you belong to more than one organization, click the name to switch to another.
-- When you open **Settings**, the settings menu takes the place of the dashboard's pages in the sidebar. To go back to the page you came from, click **Settings**, with the left arrow, at the top of that menu.
-- Click your profile to open your account settings, switch organization, change the theme or layout, or sign out.
+- The bar at the top of the page shows your organization's name. If you belong to more than one organization, click the name to switch to another: the list shows each one's region and plan, and marks the current one.
+- When you open **Settings** or your account settings, the settings menu takes the place of the dashboard's pages in the sidebar. To go back to the page you came from, click **Settings** or **Account settings**, with the left arrow, at the top of that menu.
+- Click your profile to open your account settings (click your name and email), switch organization, change the theme or layout, or sign out.
 
 ### Switching between the sidebar and tabs {#layout}
 
