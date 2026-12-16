@@ -10,9 +10,11 @@ import TabItem from '@theme/TabItem';
 
 List endpoints, such as [List all credentials](./list-credentials.api.mdx), return results a page at a time, newest first. Ask for a page size with `limit`, then follow the `next` link in the `Link` response header until there isn't one.
 
+A few lists, such as [List automations](./list-automations.api.mdx) and [List PGP keys](./list-pgp-keys.api.mdx), aren't paged: they don't take `limit` or a cursor, and they send no `Link` header. Their pages say so.
+
 ## Parameters
 
-* `limit`: the number of items per page, from 1 to 100. A value outside that range is clamped to it. Without `limit`, or with a value that isn't a number, a page holds up to 2,000 items, which for most lists is everything. That default may be lowered, so always pass `limit`.
+* `limit`: the number of items per page, from 1 to 100. A value outside that range is clamped to it. Without `limit`, or with a value that isn't a number, a page holds up to 2,000 items, which for most lists is everything. Some lists have a smaller default, such as 20 for automation runs. Defaults may be lowered, so always pass `limit`.
 * `after`: returns the page that follows this cursor.
 * `before`: returns the page that precedes this cursor. If you send both `after` and `before`, `before` wins.
 
