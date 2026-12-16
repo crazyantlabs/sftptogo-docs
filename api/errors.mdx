@@ -35,7 +35,7 @@ Errors from our gateway, which answers instead of the API, have only a `message`
 
 | Code | Meaning | What to do |
 | --- | --- | --- |
-| `400` | The request is invalid. | Read `message`, fix the fields listed in `errors` if there are any, then send it again. |
+| `400` | The request is invalid. | Read `message`, fix the fields listed in `errors` if there are any, then send it again. For an automation's schedule, check first whether the automation was saved: see [Retrying](#retrying). |
 | `401` | The request isn't authenticated. | Check the `Authorization` header, the key, and the organization ID in the path. |
 | `402` | Your plan doesn't include this feature. | Upgrade your plan, or don't use the feature. |
 | `403` | The request isn't allowed. | Read `message` to see why, such as a limit you've reached. Without an `id`, the method or path doesn't exist. |
@@ -103,4 +103,5 @@ Or, for an automation's schedule, filter or actions, an object keyed by field na
 * **Retry `429` and `5xx` responses**, waiting longer between each attempt.
 * **Don't retry other `4xx` responses** unchanged: they fail the same way until you change the request, the key or your plan.
 * **Before retrying a request that creates something,** check whether the first attempt went through, for example by listing your credentials. A request that timed out may still have succeeded.
+* **After a `400` about an automation's schedule,** list your automations before you send the request again. The automation may already exist, paused: if it does, update it instead of creating another.
 * A `5xx` from our gateway, such as `502`, reaches your browser without CORS headers. In a browser, including the request panel on these pages, it shows as a failed request with no status code.
