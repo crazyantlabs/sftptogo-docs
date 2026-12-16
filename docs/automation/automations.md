@@ -12,6 +12,8 @@ Automations replace [webhook notifications](./using-webhook-notifications-to-tri
 Automations are only available with certain plans. Read more about our different plans [here](https://sftptogo.com/pricing)
 :::
 
+You can also create and manage automations from code: see [Automations](/api/automations) in the API reference.
+
 An automation has three parts:
 
 * A **trigger** — the event that starts it.
