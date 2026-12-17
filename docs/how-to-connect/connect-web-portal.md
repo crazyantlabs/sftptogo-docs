@@ -5,8 +5,36 @@ sidebar_position: 10
 ---
 The web portal enables users with SFTP To Go credentials to manage files in their designated storage (i.e., their home directory) using a web browser over a secure HTTPS channel.
 
+:::info
+The web portal is only available with certain plans. Read more about our different plans [here](https://sftptogo.com/pricing).
+:::
+
+## Getting the web portal address
+
+The **Web portal** tab of the **Connect** dialog in the dashboard gives you the address and username for a set of credentials, and how they sign in.
+
+1. In the dashboard, click **Credentials** in the menu.
+2. On the row of the credentials you want to use, open the **...** menu and select **Connect**. Or expand the credentials and click **Connect** next to **SFTP / FTPS / Web portal Access**.
+3. In the **Connect** dialog, select the **Web portal** tab. The tab appears when your plan includes the web portal and the credentials can use it.
+4. Use the **Web portal address**: copy it, show its QR code to open it on a phone, or open it in a new tab. It's your organization's portal login link, the same as **Portal login link** in **Web portal** settings.
+5. Copy the **Username**. **Signs in with** lists how these credentials sign in, as your organization allows: **Password**, a code emailed to the credentials' email address, or **Single sign-on (SSO)**.
+
+   ![The Connect dialog on its Web portal tab, with an example web portal address and its QR code, new tab and copy buttons, the username, and Signs in with listing Password and a code emailed to an example address](../../static/img/connect-dialog-web-portal.png)
+
+6. Click **Done**.
+
+To send the address to the person who uses the credentials, click **Copy instructions**. It copies the address, the username, how they sign in and a link to this page.
+
+If the tab shows an orange warning triangle, these credentials can't sign in to the web portal right now, and the tab says why:
+
+- **The web portal's login page is off.** Turn it on in **Web portal** settings. Refer to [Web portal](../getting-started/organization-settings#web-portal).
+- **Your inbound rules don't allow the web portal from any address.** Refer to [Inbound rules](../getting-started/organization-settings.md#inbound-network-rules).
+- **Your organization allows no sign-in these credentials can use.** Refer to [Authentication Methods](../getting-started/organization-settings.md#authentication-methods).
+
+## Signing in
+
 To access the web portal, first make sure it is enabled: open **Settings** in the dashboard menu and go to **Web portal**. Refer to [Web portal](../getting-started/organization-settings#web-portal).
-Then, log in using your organization's portal login link, which **Web portal** displays under **Portal login link**. If your organization uses SSO for credentials, click **Single sign-on** on that first page instead, without a username (refer to [Signing in with SSO](#signing-in-with-sso)). Otherwise:
+Then, log in using your organization's portal login link, which **Web portal** displays under **Portal login link**, and the **Connect** dialog displays as the **Web portal address**. If your organization uses SSO for credentials, click **Single sign-on** on that first page instead, without a username (refer to [Signing in with SSO](#signing-in-with-sso)). Otherwise:
 
 1. Enter a credentials username and click **Continue**.
 2. Enter a credentials password, or click **Email magic code** if the credentials are associated with an email address and the [Magic Code](../getting-started/organization-settings#authentication-methods) authentication method is enabled.

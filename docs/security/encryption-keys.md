@@ -8,6 +8,8 @@ PGP keys let you encrypt and decrypt files as part of an [automation](../automat
 
 How many encryption keys you can store is set by your plan. The **Encryption keys** page shows how many you have used out of that allowance.
 
+You can also import and manage keys from code: see [PGP keys](/api/pgp-keys) in the API reference.
+
 ## How keys are used
 
 * A **public key** can **encrypt**. Import a partner's public key to encrypt files you send them; only the holder of the matching private key can read them.
