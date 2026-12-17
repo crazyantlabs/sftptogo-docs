@@ -345,7 +345,7 @@ Advanced search lets your web portal users search, filter and sort the files and
 
 Advanced search is off by default. To turn it on:
 
-1. In **Organization settings**, open the **Web portal** section.
+1. In **Organization settings**, open **Web portal**.
 2. Under **Advanced search**, turn on **Enable advanced search**.
 3. Click **Save and set live**.
 
