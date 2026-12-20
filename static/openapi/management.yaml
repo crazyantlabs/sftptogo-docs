@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: SFTP To Go Management API
-  version: '2026-12-07'
+  version: '2026-12-14'
   summary: Manage your SFTP To Go organization's configuration.
   description: |-
     The SFTP To Go Management API lets you script what you would otherwise do in the dashboard. Each resource it covers has its own section in this reference.
@@ -1052,6 +1052,18 @@ paths:
                         message: ''
         '401':
           $ref: '#/components/responses/CredentialsUnauthorized'
+        '403':
+          description: |
+            The credentials sign in with single sign-on and your organization doesn't allow password sign-in, so a password could not be used. Allow password sign-in, or remove single sign-on from the credentials, first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: forbidden
+                    message: These credentials sign in with SSO. Allow password authentication for the organization, or remove the SSO binding, before setting a password.
         '404':
           $ref: '#/components/responses/CredentialsNotFound'
         '500':
@@ -1811,6 +1823,7 @@ paths:
                     Permission: read-write
                     HomePath: /exports/warehouse
                     CorsAllowedOrigins: []
+                    AuthMethod: admin
                     Configuration:
                       Trackable: true
                       Options:
@@ -1903,6 +1916,1317 @@ paths:
                   value:
                     id: internal_server_error
                     message: Unable to create portal session.
+  /organizations/{organizationId}/automations:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    get:
+      operationId: ListAutomations
+      summary: List automations
+      tags:
+        - Automations
+      description: |
+        Lists all of your organization's automations, in no particular order.
+
+        The list isn't paged. Signing secrets and `Authorization` headers are never returned; a
+        `webhook-request` action shows `hasAuthorizationHeader` instead. Slack and Microsoft Teams
+        actions include their incoming webhook URL, which lets anyone who has it post to the channel:
+        treat the response as a secret.
+      x-plan:
+        feature: automations
+      responses:
+        '200':
+          description: Returns every automation in your organization.
+          content:
+            application/json:
+              schema:
+                type: array
+                description: The automations.
+                items:
+                  $ref: '#/components/schemas/Automation'
+              examples:
+                default:
+                  summary: An event automation and a scheduled one
+                  value:
+                    - Id: 7e2a4c6f-9b1d-4e3a-8c5f-2a4d6b8e0c13
+                      OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+                      Alias: Encrypt partner uploads
+                      Topics:
+                        - file.created
+                      Filter:
+                        operator: and
+                        rules:
+                          - key: path
+                            operator: starts-with
+                            value: partners/acme/inbound/
+                      Schedule: null
+                      Actions:
+                        - Id: 0c4f7a2e-5b8d-4e1a-9f3c-6d2b8e4a1c75
+                          Type: pgp-encrypt
+                          Config:
+                            pgpKeyId: 3f6a8c1e-2b4d-4e7f-9a0c-5d1e3b7f9a24
+                            destinationPath: /partners/acme/encrypted/
+                          ErrorHandling: stop
+                          Order: 1
+                      State: enabled
+                      ExecutionsCount: 42
+                      LastExecution:
+                        Id: 9b3d5f7a-2c4e-4a6b-8d0f-1e3a5c7b9d24
+                        State: succeeded
+                        CompletedAt: 1786788312000
+                      CreatedAt: 1786701900000
+                      UpdatedAt: 1786788312000
+                    - Id: 2d6f8b0a-4c1e-4a3b-9e5d-7f9b1d3e5a68
+                      OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+                      Alias: Prepare tomorrow's inbound folder
+                      Topics:
+                        - schedule.triggered
+                      Filter: null
+                      Schedule:
+                        Frequency: daily
+                        StartDate: '2026-12-15'
+                        Time: '18:00'
+                        Timezone: America/New_York
+                      ScheduleOccurrencesRun: 12
+                      Actions:
+                        - Id: 8a0c2e4f-6b1d-4f3a-9c5e-7b9d1f3a5c80
+                          Type: create-file
+                          Config:
+                            destinationPath: /inbound/next-day/
+                          ErrorHandling: stop
+                          Order: 1
+                      State: paused
+                      ExecutionsCount: 12
+                      LastExecution: null
+                      CreatedAt: 1786000000000
+                      UpdatedAt: 1787090401000
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '402':
+          $ref: '#/components/responses/PaymentRequired'
+        '500':
+          $ref: '#/components/responses/ReadInternalServerError'
+    post:
+      operationId: CreateAutomation
+      summary: Create an automation
+      tags:
+        - Automations
+      description: |
+        Creates an automation that runs its actions on file events, or on a schedule.
+
+        For file events, list them in `Topics` and narrow them with `Filter`. For a schedule, send
+        `schedule.triggered` as the only topic, and a `Schedule`. The automation starts running at once,
+        unless you create it with `State: paused`. Every action is checked as it's saved, variables and
+        expressions included; a PGP key or connection an action names is checked only when it runs.
+
+        The response includes the automation's signing secret, which `webhook-request` actions sign
+        their requests with. It isn't returned again, so store it now; you can rotate it later.
+      x-plan:
+        feature: automations
+        limit: automations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAutomationRequest'
+            examples:
+              event:
+                summary: Encrypt partner uploads, then notify an endpoint
+                value:
+                  Alias: Encrypt partner uploads
+                  Topics:
+                    - file.created
+                  Filter:
+                    operator: and
+                    rules:
+                      - key: path
+                        operator: starts-with
+                        value: partners/acme/inbound/
+                      - key: type
+                        operator: is
+                        value: file
+                  Actions:
+                    - Type: pgp-encrypt
+                      Config:
+                        pgpKeyId: 3f6a8c1e-2b4d-4e7f-9a0c-5d1e3b7f9a24
+                        destinationPath: /partners/acme/encrypted/
+                    - Type: webhook-request
+                      Config:
+                        source: previous
+                        endpointUrl: https://hooks.example.com/sftptogo
+                        authorizationHeader: Bearer example-receiver-token-not-real
+                        apiVersion: 2026-07-01.atlas
+              schedule:
+                summary: Create tomorrow's inbound folder every weekday evening
+                value:
+                  Alias: Prepare tomorrow's inbound folder
+                  Topics:
+                    - schedule.triggered
+                  Schedule:
+                    Frequency: weekly
+                    StartDate: '2026-12-15'
+                    Time: '18:00'
+                    Timezone: America/New_York
+                    DaysOfWeek:
+                      - MON
+                      - TUE
+                      - WED
+                      - THU
+                      - FRI
+                  Actions:
+                    - Type: create-file
+                      Config:
+                        destinationPath: /inbound/{{$fromMillis(($number(date.epoch) + 86400) * 1000, "[Y0001]-[M01]-[D01]")}}/
+      responses:
+        '201':
+          description: Returns the new automation, with its signing secret. Treat the response as a secret.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationWithSecret'
+              examples:
+                default:
+                  summary: A new event automation
+                  value:
+                    Id: 7e2a4c6f-9b1d-4e3a-8c5f-2a4d6b8e0c13
+                    OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+                    State: enabled
+                    Alias: Encrypt partner uploads
+                    Topics:
+                      - file.created
+                    Filter:
+                      operator: and
+                      rules:
+                        - key: path
+                          operator: starts-with
+                          value: partners/acme/inbound/
+                        - key: type
+                          operator: is
+                          value: file
+                    Schedule: null
+                    Actions:
+                      - Id: 0c4f7a2e-5b8d-4e1a-9f3c-6d2b8e4a1c75
+                        Type: pgp-encrypt
+                        Config:
+                          pgpKeyId: 3f6a8c1e-2b4d-4e7f-9a0c-5d1e3b7f9a24
+                          destinationPath: /partners/acme/encrypted/
+                        ErrorHandling: stop
+                        Order: 1
+                      - Id: 5e1b3d7f-9a2c-4e6b-8d0f-3a5c7e9b1d42
+                        Type: webhook-request
+                        Config:
+                          source: previous
+                          endpointUrl: https://hooks.example.com/sftptogo
+                          apiVersion: 2026-07-01.atlas
+                          hasAuthorizationHeader: true
+                        ErrorHandling: stop
+                        Order: 2
+                    ExecutionsCount: 0
+                    LastExecution: null
+                    CreatedAt: 1786701900000
+                    UpdatedAt: 1786701900000
+                    Secret: example-signing-secret-not-real-0000000000000000000000000000
+        '400':
+          $ref: '#/components/responses/AutomationBadRequest'
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '402':
+          $ref: '#/components/responses/PaymentRequired'
+        '403':
+          $ref: '#/components/responses/AutomationForbidden'
+        '500':
+          description: |
+            Something failed on our side. List your automations before you retry: it may have been created. If the error persists, contact support with the time of the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: internal_server_error
+                    message: Unable to create Automation.
+  /organizations/{organizationId}/automations/migrations:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    post:
+      operationId: MigrateWebhook
+      summary: Migrate a webhook
+      tags:
+        - Automations
+      description: |
+        Replaces a webhook with the automation that does the same thing, and pauses the webhook.
+
+        The automation gets the webhook's name, topics, filter and destination, as one action: a
+        `webhook-request`, `slack-message`, `ms-teams-message` or `email-message`. It keeps the
+        webhook's signing secret, so an endpoint that verifies the `X-Hub-Signature` header needs no
+        change, and its `Authorization` header. A paused webhook becomes a paused automation. Topics
+        automations don't have are left out and listed in `DroppedTopics`.
+
+        The webhook is paused rather than deleted, so its delivery history stays readable. The new
+        automation counts against your plan's limit on automations. A webhook can be migrated once.
+      x-plan:
+        feature: automations
+        limit: automations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MigrateWebhookRequest'
+            examples:
+              default:
+                value:
+                  WebhookId: 1c4e7a9d-3f2b-4d6e-8a1c-5b7d9f2e4a60
+      responses:
+        '201':
+          description: Returns the new automation, with its signing secret, and what happened to the webhook. Treat the response as a secret.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationMigration'
+              examples:
+                default:
+                  summary: The webhook is paused
+                  value:
+                    Id: 7e2a4c6f-9b1d-4e3a-8c5f-2a4d6b8e0c13
+                    OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+                    State: enabled
+                    Alias: Partner uploads to the warehouse
+                    Topics:
+                      - file.created
+                    Filter: null
+                    Schedule: null
+                    Actions:
+                      - Id: 5e1b3d7f-9a2c-4e6b-8d0f-3a5c7e9b1d42
+                        Type: webhook-request
+                        Config:
+                          endpointUrl: https://hooks.example.com/sftptogo
+                          hasAuthorizationHeader: true
+                        ErrorHandling: stop
+                        Order: 1
+                    ExecutionsCount: 0
+                    LastExecution: null
+                    CreatedAt: 1786701900000
+                    UpdatedAt: 1786701900000
+                    Secret: example-signing-secret-not-real-0000000000000000000000000000
+                    SourceWebhook:
+                      Id: 1c4e7a9d-3f2b-4d6e-8a1c-5b7d9f2e4a60
+                      State: paused
+                    DroppedTopics:
+                      - webhook.ping
+        '400':
+          description: |
+            The webhook can't be migrated: `WebhookId` is missing, the webhook was already migrated, it has no destination, or none of its topics can start an automation. The `message` says which. The automation's own checks apply too, and answer as when creating an automation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                missing:
+                  summary: No webhook named
+                  value:
+                    id: bad_request
+                    message: WebhookId is required.
+                migrated:
+                  summary: The webhook was already migrated
+                  value:
+                    id: bad_request
+                    message: This webhook has already been migrated to an automation.
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '402':
+          $ref: '#/components/responses/PaymentRequired'
+        '403':
+          $ref: '#/components/responses/AutomationForbidden'
+        '404':
+          $ref: '#/components/responses/WebhookNotFound'
+        '500':
+          description: |
+            Something failed on our side. List your automations before you retry: the automation may have been created. If the error persists, contact support with the time of the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: internal_server_error
+                    message: Unable to migrate webhook.
+  /organizations/{organizationId}/automations/{automationId}:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - $ref: '#/components/parameters/AutomationId'
+    get:
+      operationId: GetAutomation
+      summary: Retrieve an automation
+      tags:
+        - Automations
+      description: |
+        Returns one automation, without its signing secret or `Authorization` headers.
+
+        Slack and Microsoft Teams actions include their incoming webhook URL, which lets anyone who has
+        it post to the channel: treat the response as a secret.
+      x-plan:
+        feature: automations
+      responses:
+        '200':
+          description: Returns the automation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Automation'
+              examples:
+                event:
+                  $ref: '#/components/examples/Automation'
+                schedule:
+                  $ref: '#/components/examples/ScheduledAutomation'
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '402':
+          $ref: '#/components/responses/PaymentRequired'
+        '404':
+          $ref: '#/components/responses/AutomationNotFound'
+        '500':
+          $ref: '#/components/responses/ReadInternalServerError'
+    patch:
+      operationId: UpdateAutomation
+      summary: Update an automation
+      tags:
+        - Automations
+      description: |
+        Changes an automation's name, trigger, filter, schedule, actions or state.
+
+        Send only the fields to change. `Actions` replaces the whole list, so send every action the
+        automation should keep, each with its `Id`; an action sent without an `Authorization` header
+        keeps the one stored for its `Id`. A run already going can fail at a step whose action you
+        removed or moved.
+
+        Changing the schedule starts its count of runs again; sending the schedule unchanged doesn't.
+      x-plan:
+        feature: automations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAutomationRequest'
+            examples:
+              rename:
+                summary: Rename an automation
+                value:
+                  Alias: Encrypt Acme uploads
+              filter:
+                summary: Also run on downloads, for CSV files only
+                value:
+                  Topics:
+                    - file.created
+                    - file.downloaded
+                  Filter:
+                    operator: and
+                    rules:
+                      - key: path
+                        operator: ends-with
+                        value: .csv
+      responses:
+        '200':
+          description: Returns the updated automation, without its signing secret or `Authorization` headers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Automation'
+              examples:
+                default:
+                  $ref: '#/components/examples/Automation'
+        '400':
+          $ref: '#/components/responses/AutomationBadRequest'
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '402':
+          $ref: '#/components/responses/PaymentRequired'
+        '404':
+          $ref: '#/components/responses/AutomationNotFound'
+        '500':
+          description: |
+            Something failed on our side. Retrieve the automation before you retry: the change may have been made. If the error persists, contact support with the time of the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: internal_server_error
+                    message: Unable to update automation.
+    delete:
+      operationId: DeleteAutomation
+      summary: Delete an automation
+      tags:
+        - Automations
+      description: |
+        Deletes an automation and its run history. This can't be undone.
+
+        Runs still going are stopped, though an action already under way may finish. Files the
+        automation wrote are left as they are.
+      x-plan:
+        feature: automations
+      responses:
+        '200':
+          description: Returns the deleted automation as it was, without its signing secret or `Authorization` headers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Automation'
+              examples:
+                default:
+                  $ref: '#/components/examples/Automation'
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '402':
+          $ref: '#/components/responses/PaymentRequired'
+        '404':
+          $ref: '#/components/responses/AutomationNotFound'
+        '500':
+          description: |
+            Something failed on our side. Retrieve the automation before you retry: it may have been deleted. Retrying is safe either way. If the error persists, contact support with the time of the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: internal_server_error
+                    message: Unable to delete Automation.
+  /organizations/{organizationId}/automations/{automationId}/pause:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - $ref: '#/components/parameters/AutomationId'
+    put:
+      operationId: PauseAutomation
+      summary: Pause an automation
+      tags:
+        - Automations
+      description: |
+        Stops an automation from running on events or on its schedule, until you resume it.
+
+        Runs already going finish. You can still start a run yourself while it's paused. Pausing a paused automation changes nothing.
+      x-plan:
+        feature: automations
+      responses:
+        '200':
+          description: Returns the paused automation, without its signing secret or `Authorization` headers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Automation'
+              examples:
+                default:
+                  summary: The automation, paused
+                  value:
+                    Id: 7e2a4c6f-9b1d-4e3a-8c5f-2a4d6b8e0c13
+                    OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+                    Alias: Encrypt partner uploads
+                    Topics:
+                      - file.created
+                    Filter: null
+                    Schedule: null
+                    Actions:
+                      - Id: 0c4f7a2e-5b8d-4e1a-9f3c-6d2b8e4a1c75
+                        Type: pgp-encrypt
+                        Config:
+                          pgpKeyId: 3f6a8c1e-2b4d-4e7f-9a0c-5d1e3b7f9a24
+                        ErrorHandling: stop
+                        Order: 1
+                    State: paused
+                    ExecutionsCount: 42
+                    LastExecution:
+                      Id: 9b3d5f7a-2c4e-4a6b-8d0f-1e3a5c7b9d24
+                      State: failed
+                      CompletedAt: 1786788312000
+                    CreatedAt: 1786701900000
+                    UpdatedAt: 1786874700000
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '402':
+          $ref: '#/components/responses/PaymentRequired'
+        '404':
+          $ref: '#/components/responses/AutomationNotFound'
+        '500':
+          $ref: '#/components/responses/AutomationStateInternalServerError'
+  /organizations/{organizationId}/automations/{automationId}/resume:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - $ref: '#/components/parameters/AutomationId'
+    put:
+      operationId: ResumeAutomation
+      summary: Resume an automation
+      tags:
+        - Automations
+      description: |
+        Starts a paused automation running on events or on its schedule again.
+
+        Events that happened while it was paused don't start runs, and a scheduled run that came due while it was paused isn't made up; a one-time schedule whose time has passed won't run. Resuming an enabled automation changes nothing. Resume an automation that was paused for failing repeatedly only once its problem is fixed.
+      x-plan:
+        feature: automations
+      responses:
+        '200':
+          description: Returns the resumed automation, without its signing secret or `Authorization` headers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Automation'
+              examples:
+                default:
+                  summary: The automation, enabled
+                  value:
+                    Id: 7e2a4c6f-9b1d-4e3a-8c5f-2a4d6b8e0c13
+                    OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+                    Alias: Encrypt partner uploads
+                    Topics:
+                      - file.created
+                    Filter: null
+                    Schedule: null
+                    Actions:
+                      - Id: 0c4f7a2e-5b8d-4e1a-9f3c-6d2b8e4a1c75
+                        Type: pgp-encrypt
+                        Config:
+                          pgpKeyId: 3f6a8c1e-2b4d-4e7f-9a0c-5d1e3b7f9a24
+                        ErrorHandling: stop
+                        Order: 1
+                    State: enabled
+                    ExecutionsCount: 42
+                    LastExecution:
+                      Id: 9b3d5f7a-2c4e-4a6b-8d0f-1e3a5c7b9d24
+                      State: failed
+                      CompletedAt: 1786788312000
+                    CreatedAt: 1786701900000
+                    UpdatedAt: 1786874700000
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '402':
+          $ref: '#/components/responses/PaymentRequired'
+        '404':
+          $ref: '#/components/responses/AutomationNotFound'
+        '500':
+          $ref: '#/components/responses/AutomationStateInternalServerError'
+  /organizations/{organizationId}/automations/{automationId}/secret-rotations:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - $ref: '#/components/parameters/AutomationId'
+    post:
+      operationId: RotateAutomationSecret
+      summary: Rotate the signing secret
+      tags:
+        - Automations
+      description: |
+        Replaces an automation's signing secret with a new one, and returns it.
+
+        The old secret stops working at once: every `webhook-request` the automation sends from now on
+        is signed with the new one, so update your endpoint to verify with it. A request already being
+        retried may still carry the old signature. Store the new secret now; it isn't returned again.
+      x-plan:
+        feature: automations
+      responses:
+        '200':
+          description: Returns the automation with its new signing secret. Treat the response as a secret.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationWithSecret'
+              examples:
+                default:
+                  summary: The automation, with its new secret
+                  value:
+                    Id: 7e2a4c6f-9b1d-4e3a-8c5f-2a4d6b8e0c13
+                    OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+                    Alias: Notify the warehouse
+                    Topics:
+                      - file.created
+                    Filter: null
+                    Schedule: null
+                    Actions:
+                      - Id: 5e1b3d7f-9a2c-4e6b-8d0f-3a5c7e9b1d42
+                        Type: webhook-request
+                        Config:
+                          endpointUrl: https://hooks.example.com/sftptogo
+                          apiVersion: 2026-07-01.atlas
+                          hasAuthorizationHeader: false
+                        ErrorHandling: stop
+                        Order: 1
+                    State: enabled
+                    ExecutionsCount: 42
+                    LastExecution: null
+                    CreatedAt: 1786701900000
+                    UpdatedAt: 1786874700000
+                    Secret: example-signing-secret-not-real-1111111111111111111111111111
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '402':
+          $ref: '#/components/responses/PaymentRequired'
+        '404':
+          $ref: '#/components/responses/AutomationNotFound'
+        '500':
+          description: |
+            Something failed on our side. The secret may have been rotated, and it can't be read back, so rotate again to get one you know. If the error persists, contact support with the time of the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: internal_server_error
+                    message: Unable to rotate automation secret.
+  /organizations/{organizationId}/automations/{automationId}/executions:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - $ref: '#/components/parameters/AutomationId'
+    get:
+      operationId: ListAutomationRuns
+      summary: List an automation's runs
+      tags:
+        - Automation runs
+      description: |
+        Lists an automation's runs, newest first.
+
+        Runs are kept for 30 days. Pass `state` to list only runs in one state, and the `created`
+        filters to list a period; they take Unix epoch **seconds**, while the runs carry milliseconds.
+
+        On each side of the period, `created.gte` is used over `created.gt`, and `created.lte` over
+        `created.lt`. A value of `0` is ignored. With only one side given, the filter applies as named.
+        With both sides, both ends of the period are included, whichever filters you used.
+
+        Results are paged. Pass `limit` and follow the `next` link in the `Link` header to get the next
+        page. Without `limit`, a page holds up to 20 runs.
+      x-plan:
+        feature: automations
+      parameters:
+        - $ref: '#/components/parameters/AutomationRunsState'
+        - $ref: '#/components/parameters/AutomationRunsCreatedGt'
+        - $ref: '#/components/parameters/AutomationRunsCreatedGte'
+        - $ref: '#/components/parameters/AutomationRunsCreatedLt'
+        - $ref: '#/components/parameters/AutomationRunsCreatedLte'
+        - $ref: '#/components/parameters/AutomationRunsLimit'
+        - $ref: '#/components/parameters/After'
+        - $ref: '#/components/parameters/Before'
+      responses:
+        '200':
+          description: Returns a page of runs, newest first.
+          headers:
+            Link:
+              $ref: '#/components/headers/Link'
+            X-Total-Count:
+              $ref: '#/components/headers/XTotalCount'
+            X-Total-Count-Exact:
+              $ref: '#/components/headers/XTotalCountExact'
+          content:
+            application/json:
+              schema:
+                type: array
+                description: The runs on this page.
+                items:
+                  $ref: '#/components/schemas/AutomationRun'
+              examples:
+                default:
+                  summary: A run started by hand, still going
+                  value:
+                    - Id: 3a5c7e9b-1d3f-4a5c-8e0b-2d4f6a8c0e19
+                      AutomationId: 7e2a4c6f-9b1d-4e3a-8c5f-2a4d6b8e0c13
+                      OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+                      State: running
+                      TriggerType: manual
+                      Trigger:
+                        Topic: file.created
+                        Path: /partners/acme/inbound/orders-2026-07-31.csv
+                        Region: null
+                        Size: null
+                        Actor:
+                          Id: manual
+                          Type: User
+                      Actions:
+                        - Id: 0c4f7a2e-5b8d-4e1a-9f3c-6d2b8e4a1c75
+                          Type: pgp-encrypt
+                          ErrorHandling: stop
+                          State: running
+                          Config:
+                            pgpKeyId: 3f6a8c1e-2b4d-4e7f-9a0c-5d1e3b7f9a24
+                          PgpKeyName: Acme Partner
+                          PgpKeyKeyId: f3be0c54ceffdc7a
+                          Output: null
+                          Error: null
+                          StartedAt: 1786874700300
+                          CompletedAt: null
+                      StartedAt: 1786874700000
+                      CompletedAt: null
+                      CreatedAt: 1786874700000
+                      UpdatedAt: 1786874700300
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '402':
+          $ref: '#/components/responses/PaymentRequired'
+        '404':
+          $ref: '#/components/responses/AutomationNotFound'
+        '500':
+          $ref: '#/components/responses/ReadInternalServerError'
+    post:
+      operationId: StartAutomationRun
+      summary: Run an automation now
+      tags:
+        - Automation runs
+      description: |
+        Runs an automation once, now, on a file you name, without waiting for an event or its schedule.
+
+        The run carries out the automation's real actions, so it can change files. It ignores the
+        automation's filter, since you chose the file, and it runs even when the automation is paused,
+        so you can test a fix before resuming. For a scheduled automation, send no `Path`: its actions
+        name their own files.
+
+        The response names the new run; retrieve it to follow its progress.
+      x-plan:
+        feature: automations
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartAutomationRunRequest'
+            examples:
+              event:
+                summary: Process one uploaded file
+                value:
+                  Path: partners/acme/inbound/orders-2026-07-31.csv
+                  Topic: file.created
+              schedule:
+                summary: Run a scheduled automation now
+                value: {}
+      responses:
+        '201':
+          description: The run has started. Returns its `Id`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationRunStarted'
+              examples:
+                default:
+                  value:
+                    Id: 3a5c7e9b-1d3f-4a5c-8e0b-2d4f6a8c0e19
+                    AutomationId: 7e2a4c6f-9b1d-4e3a-8c5f-2a4d6b8e0c13
+        '400':
+          description: |
+            The run can't start as asked: the body isn't valid JSON, `Path` is missing or too long, or `Topic` isn't one of the automation's topics. The `message` says which.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                path:
+                  summary: No path for an event automation
+                  value:
+                    id: invalid_request
+                    message: Path is required.
+                topic:
+                  summary: A topic the automation doesn't have
+                  value:
+                    id: invalid_request
+                    message: 'Invalid topic: file.deleted. Must be one of file.created.'
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '402':
+          $ref: '#/components/responses/PaymentRequired'
+        '404':
+          $ref: '#/components/responses/AutomationNotFound'
+        '500':
+          description: |
+            Something failed on our side. List the automation's runs before you retry: the run may have started. If the error persists, contact support with the time of the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: internal_server_error
+                    message: Unable to run automation.
+  /organizations/{organizationId}/automations/{automationId}/executions/{executionId}:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - $ref: '#/components/parameters/AutomationId'
+      - $ref: '#/components/parameters/AutomationRunId'
+    get:
+      operationId: GetAutomationRun
+      summary: Retrieve a run
+      tags:
+        - Automation runs
+      description: |
+        Returns one run of an automation: what started it, and what each action did.
+
+        Poll it to follow a run you started; it has ended when `CompletedAt` is set. `Request` and
+        `Output` can include what your endpoint answered, and a Slack or Microsoft Teams action's
+        incoming webhook URL: treat the response as a secret.
+      x-plan:
+        feature: automations
+      responses:
+        '200':
+          description: Returns the run.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationRun'
+              examples:
+                default:
+                  $ref: '#/components/examples/AutomationRun'
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '402':
+          $ref: '#/components/responses/PaymentRequired'
+        '404':
+          description: |
+            No such run of this automation: the run may be older than 30 days, belong to another automation, or belong to another organization, and the automation itself may not exist. These cases look the same, so other organizations' runs can't be probed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  summary: No such run of this automation
+                  value:
+                    id: not_found
+                    message: Automation execution not found.
+        '500':
+          $ref: '#/components/responses/ReadInternalServerError'
+  /organizations/{organizationId}/automations/{automationId}/executions/{executionId}/rerun:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - $ref: '#/components/parameters/AutomationId'
+      - $ref: '#/components/parameters/AutomationRunId'
+    post:
+      operationId: RerunAutomationRun
+      summary: Rerun a run
+      tags:
+        - Automation runs
+      description: |
+        Starts a new run of the automation, on the same file and event as a past run.
+
+        The new run uses the automation's actions as they are now, not as they were, and carries them
+        out for real. It can fail if the file is gone or has changed, for example because the first run
+        moved or deleted it. The past run is left as it was.
+      x-plan:
+        feature: automations
+      responses:
+        '201':
+          description: The new run has started. Returns its `Id`, and the run it replays.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationRunStarted'
+              examples:
+                default:
+                  value:
+                    Id: 6c8e0a2b-4d6f-4b8a-9c1e-3f5a7c9e1b26
+                    AutomationId: 7e2a4c6f-9b1d-4e3a-8c5f-2a4d6b8e0c13
+                    SourceExecutionId: 9b3d5f7a-2c4e-4a6b-8d0f-1e3a5c7b9d24
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '402':
+          $ref: '#/components/responses/PaymentRequired'
+        '404':
+          $ref: '#/components/responses/AutomationRunNotFound'
+        '500':
+          description: |
+            Something failed on our side. List the automation's runs before you retry: the new run may have started. If the error persists, contact support with the time of the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: internal_server_error
+                    message: Unable to rerun automation execution.
+  /organizations/{organizationId}/pgp-keys:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    get:
+      operationId: ListPgpKeys
+      summary: List PGP keys
+      tags:
+        - PGP keys
+      description: |
+        Lists all of your organization's PGP keys, in no particular order.
+
+        The list isn't paged. Private halves and passphrases are never returned.
+      responses:
+        '200':
+          description: Returns every PGP key in your organization.
+          content:
+            application/json:
+              schema:
+                type: array
+                description: The PGP keys.
+                items:
+                  $ref: '#/components/schemas/PgpKey'
+              examples:
+                default:
+                  summary: A partner's public key and your own private key
+                  value:
+                    - Id: 3f6a8c1e-2b4d-4e7f-9a0c-5d1e3b7f9a24
+                      OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+                      Name: Acme Partner
+                      Fingerprint: 1cdfc9d8140862a5b89fa0d5f3be0c54ceffdc7a
+                      KeyId: f3be0c54ceffdc7a
+                      UserIds:
+                        - Acme Partner <partner@example.com>
+                      CanEncrypt: true
+                      CanDecrypt: false
+                      ExpiresAt: null
+                      PublicKeyArmored: |
+                        -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+                        xjMEax/6tBYJKwYBBAHaRw8BAQdAE+VXFe7kjpMiRkJl5Adfa5KkOLBa/kpR
+                        6THH6E8xYxPNIkFjbWUgUGFydG5lciA8cGFydG5lckBleGFtcGxlLmNvbT7C
+                        wBMEExYKAIUFgmsf+rQDCwkHCRDzvgxUzv/cekUUAAAAAAAcACBzYWx0QG5v
+                        dGF0aW9ucy5vcGVucGdwanMub3JnwGCCrwF2tJi73Mqmxgjr7OPQ/samtOLs
+                        Kgg/gmLJGyIFFQoIDgwEFgACAQIZAQKbAwIeARYhBBzfydgUCGKluJ+g1fO+
+                        DFTO/9x6AACytgEA/9O7TfRUrKak30eZ0tKOwCmjjBxpU1v8y2xa3h8lf48A
+                        /3Sr1jKENt6p4/8EIFus6vkjRw4HMbyqqDAnJNLDs2MMzjgEax/6tBIKKwYB
+                        BAGXVQEFAQEHQIfR9ZwvLas/el1+kFrePbOopnCVlPBp4c4mA88qgRt4AwEI
+                        B8K+BBgWCgBwBYJrH/q0CRDzvgxUzv/cekUUAAAAAAAcACBzYWx0QG5vdGF0
+                        aW9ucy5vcGVucGdwanMub3JnIxoQXiFoEtraygz6ttuJP3EaBUmam81mqFAW
+                        F6zxUBoCmwwWIQQc38nYFAhipbifoNXzvgxUzv/cegAAYBcA+QF1PvSfLJjH
+                        k4/PLAS4Vi6MtAODT4PdoIkIJvQTKlLfAQDQZQ1DxgfmT5HKaUcRDCGf4cTl
+                        nzrlCjviluotm9jKCw==
+                        =Ef2P
+                        -----END PGP PUBLIC KEY BLOCK-----
+                      HasPrivateKey: false
+                      HasPassphrase: false
+                      State: enabled
+                      LastUsedAt: 1786788300000
+                      LastUsedBy:
+                        Id: 7e2a4c6f-9b1d-4e3a-8c5f-2a4d6b8e0c13
+                        Type: Automation
+                      CreatedAt: 1786701900000
+                      UpdatedAt: 1786701900000
+                    - Id: 8c2e4a6b-1d3f-4b5a-9c7e-0f2a4c6e8b13
+                      OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+                      Name: Inbound decryption
+                      Fingerprint: 62b8449a4309d35a6f6b247c7b7dade3f2b068be
+                      KeyId: 7b7dade3f2b068be
+                      UserIds:
+                        - Example Corp Decryption <pgp@example.com>
+                      CanEncrypt: true
+                      CanDecrypt: true
+                      ExpiresAt: null
+                      PublicKeyArmored: |
+                        -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+                        xjMEax/6tBYJKwYBBAHaRw8BAQdAp898s6eYi+dBTajdE0uEvaVY+WLLpKHN
+                        weLkUf91o6vNKUV4YW1wbGUgQ29ycCBEZWNyeXB0aW9uIDxwZ3BAZXhhbXBs
+                        ZS5jb20+wsATBBMWCgCFBYJrH/q0AwsJBwkQe32t4/KwaL5FFAAAAAAAHAAg
+                        c2FsdEBub3RhdGlvbnMub3BlbnBncGpzLm9yZ0hcgrI46CkigtVsaaL8+nd4
+                        Vz8gVhMispyiKDJCyn3IBRUKCA4MBBYAAgECGQECmwMCHgEWIQRiuESaQwnT
+                        Wm9rJHx7fa3j8rBovgAAzOQBAL+h9+We4GPSNt9lOBiunPIJmVNLLrUAGfZN
+                        sM5x+KVdAQCWJ1hvpzr5R/hjKUwakNJNkKe13htytj/zmC+wt81PDc44BGsf
+                        +rQSCisGAQQBl1UBBQEBB0BHg5wKHYHDc3yu5FzxVRlEmnB/D1vTnUM97XKG
+                        joemaQMBCAfCvgQYFgoAcAWCax/6tAkQe32t4/KwaL5FFAAAAAAAHAAgc2Fs
+                        dEBub3RhdGlvbnMub3BlbnBncGpzLm9yZ5rYrjZcxe7IVQ7Od8HGC35EHeAc
+                        RdS80jlmp8FFPrSJApsMFiEEYrhEmkMJ01pvayR8e32t4/KwaL4AAEfVAP0d
+                        mXolNKJmpFNoDz5kk8+VUfJ+8a6ocI1MVXFWFRDcKQEAo9USV6suBvb5dGsv
+                        cOLvtKVNTdDAywQ3gAi4H7uDxgY=
+                        =rsu7
+                        -----END PGP PUBLIC KEY BLOCK-----
+                      HasPrivateKey: true
+                      HasPassphrase: true
+                      State: enabled
+                      CreatedAt: 1786788300000
+                      UpdatedAt: 1786788300000
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '500':
+          $ref: '#/components/responses/ReadInternalServerError'
+    post:
+      operationId: CreatePgpKey
+      summary: Import a PGP key
+      tags:
+        - PGP keys
+      description: |
+        Imports a PGP key, so automations can encrypt files with it or, for a private key, decrypt them.
+
+        Import a partner's public key to encrypt files for them. Import your own private key to decrypt
+        files encrypted to it; it can encrypt too. The key is read and checked now: one that can't be
+        read, or a protected private key without the passphrase that unlocks it, is refused with `400`.
+        The private half and the passphrase are stored encrypted and never returned.
+
+        Your organization can hold up to 10 PGP keys.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePgpKeyRequest'
+            examples:
+              public:
+                summary: A partner's public key
+                value:
+                  Name: Acme Partner
+                  Key: |
+                    -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+                    xjMEax/6tBYJKwYBBAHaRw8BAQdAE+VXFe7kjpMiRkJl5Adfa5KkOLBa/kpR
+                    6THH6E8xYxPNIkFjbWUgUGFydG5lciA8cGFydG5lckBleGFtcGxlLmNvbT7C
+                    wBMEExYKAIUFgmsf+rQDCwkHCRDzvgxUzv/cekUUAAAAAAAcACBzYWx0QG5v
+                    dGF0aW9ucy5vcGVucGdwanMub3JnwGCCrwF2tJi73Mqmxgjr7OPQ/samtOLs
+                    Kgg/gmLJGyIFFQoIDgwEFgACAQIZAQKbAwIeARYhBBzfydgUCGKluJ+g1fO+
+                    DFTO/9x6AACytgEA/9O7TfRUrKak30eZ0tKOwCmjjBxpU1v8y2xa3h8lf48A
+                    /3Sr1jKENt6p4/8EIFus6vkjRw4HMbyqqDAnJNLDs2MMzjgEax/6tBIKKwYB
+                    BAGXVQEFAQEHQIfR9ZwvLas/el1+kFrePbOopnCVlPBp4c4mA88qgRt4AwEI
+                    B8K+BBgWCgBwBYJrH/q0CRDzvgxUzv/cekUUAAAAAAAcACBzYWx0QG5vdGF0
+                    aW9ucy5vcGVucGdwanMub3JnIxoQXiFoEtraygz6ttuJP3EaBUmam81mqFAW
+                    F6zxUBoCmwwWIQQc38nYFAhipbifoNXzvgxUzv/cegAAYBcA+QF1PvSfLJjH
+                    k4/PLAS4Vi6MtAODT4PdoIkIJvQTKlLfAQDQZQ1DxgfmT5HKaUcRDCGf4cTl
+                    nzrlCjviluotm9jKCw==
+                    =Ef2P
+                    -----END PGP PUBLIC KEY BLOCK-----
+              private:
+                summary: Your own private key, protected by a passphrase
+                value:
+                  Name: Inbound decryption
+                  Key: |
+                    -----BEGIN PGP PRIVATE KEY BLOCK-----
+
+                    xYYEax/6tBYJKwYBBAHaRw8BAQdAp898s6eYi+dBTajdE0uEvaVY+WLLpKHN
+                    weLkUf91o6v+CQMI5OrPEuv56rvgVAaLwoPrRspLWW+SI+FQrUj53OGnhchU
+                    bNN81ZzHw1Sl4lInbYbygr8N/J9DKvpX/o+ENZ9ROxUjf+uxir5VHdyjzBUw
+                    IM0pRXhhbXBsZSBDb3JwIERlY3J5cHRpb24gPHBncEBleGFtcGxlLmNvbT7C
+                    wBMEExYKAIUFgmsf+rQDCwkHCRB7fa3j8rBovkUUAAAAAAAcACBzYWx0QG5v
+                    dGF0aW9ucy5vcGVucGdwanMub3JnSFyCsjjoKSKC1Wxpovz6d3hXPyBWEyKy
+                    nKIoMkLKfcgFFQoIDgwEFgACAQIZAQKbAwIeARYhBGK4RJpDCdNab2skfHt9
+                    rePysGi+AADM5AEAv6H35Z7gY9I232U4GK6c8gmZU0sutQAZ9k2wznH4pV0B
+                    AJYnWG+nOvlH+GMpTBqQ0k2Qp7XeG3K2P/OYL7C3zU8Nx4sEax/6tBIKKwYB
+                    BAGXVQEFAQEHQEeDnAodgcNzfK7kXPFVGUSacH8PW9OdQz3tcoaOh6ZpAwEI
+                    B/4JAwjBTREUGcs0C+Bka1Zu5wZH7YqZZWBcD8cj1V4vKP42+2WakmGPc3aD
+                    mnZ6UqBZkjkvm7E6GzEY2ngm3rn4gWeHuh4Viyp+HKHzO0kMrjqVwr4EGBYK
+                    AHAFgmsf+rQJEHt9rePysGi+RRQAAAAAABwAIHNhbHRAbm90YXRpb25zLm9w
+                    ZW5wZ3Bqcy5vcmea2K42XMXuyFUOznfBxgt+RB3gHEXUvNI5ZqfBRT60iQKb
+                    DBYhBGK4RJpDCdNab2skfHt9rePysGi+AABH1QD9HZl6JTSiZqRTaA8+ZJPP
+                    lVHyfvGuqHCNTFVxVhUQ3CkBAKPVElerLgb2+XRrL3Di77SlTU3QwMsEN4AI
+                    uB+7g8YG
+                    =uj/i
+                    -----END PGP PRIVATE KEY BLOCK-----
+                  Passphrase: example-passphrase-not-real
+      responses:
+        '201':
+          description: Returns the imported key, without its private half.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PgpKey'
+              examples:
+                default:
+                  summary: A partner's public key
+                  value:
+                    Id: 3f6a8c1e-2b4d-4e7f-9a0c-5d1e3b7f9a24
+                    OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+                    Name: Acme Partner
+                    Fingerprint: 1cdfc9d8140862a5b89fa0d5f3be0c54ceffdc7a
+                    KeyId: f3be0c54ceffdc7a
+                    UserIds:
+                      - Acme Partner <partner@example.com>
+                    CanEncrypt: true
+                    CanDecrypt: false
+                    ExpiresAt: null
+                    PublicKeyArmored: |
+                      -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+                      xjMEax/6tBYJKwYBBAHaRw8BAQdAE+VXFe7kjpMiRkJl5Adfa5KkOLBa/kpR
+                      6THH6E8xYxPNIkFjbWUgUGFydG5lciA8cGFydG5lckBleGFtcGxlLmNvbT7C
+                      wBMEExYKAIUFgmsf+rQDCwkHCRDzvgxUzv/cekUUAAAAAAAcACBzYWx0QG5v
+                      dGF0aW9ucy5vcGVucGdwanMub3JnwGCCrwF2tJi73Mqmxgjr7OPQ/samtOLs
+                      Kgg/gmLJGyIFFQoIDgwEFgACAQIZAQKbAwIeARYhBBzfydgUCGKluJ+g1fO+
+                      DFTO/9x6AACytgEA/9O7TfRUrKak30eZ0tKOwCmjjBxpU1v8y2xa3h8lf48A
+                      /3Sr1jKENt6p4/8EIFus6vkjRw4HMbyqqDAnJNLDs2MMzjgEax/6tBIKKwYB
+                      BAGXVQEFAQEHQIfR9ZwvLas/el1+kFrePbOopnCVlPBp4c4mA88qgRt4AwEI
+                      B8K+BBgWCgBwBYJrH/q0CRDzvgxUzv/cekUUAAAAAAAcACBzYWx0QG5vdGF0
+                      aW9ucy5vcGVucGdwanMub3JnIxoQXiFoEtraygz6ttuJP3EaBUmam81mqFAW
+                      F6zxUBoCmwwWIQQc38nYFAhipbifoNXzvgxUzv/cegAAYBcA+QF1PvSfLJjH
+                      k4/PLAS4Vi6MtAODT4PdoIkIJvQTKlLfAQDQZQ1DxgfmT5HKaUcRDCGf4cTl
+                      nzrlCjviluotm9jKCw==
+                      =Ef2P
+                      -----END PGP PUBLIC KEY BLOCK-----
+                    HasPrivateKey: false
+                    HasPassphrase: false
+                    State: enabled
+                    CreatedAt: 1786701900000
+                    UpdatedAt: 1786701900000
+        '400':
+          $ref: '#/components/responses/PgpKeyBadRequest'
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '403':
+          description: |
+            Your organization already holds the most PGP keys it can, or it's still being set up. The `message` says which. Delete a key you no longer use, or retry in a few minutes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                limit:
+                  summary: The limit on PGP keys is reached
+                  value:
+                    id: forbidden
+                    message: You have reached the maximum number of encryption keys (10).
+                notReady:
+                  summary: The organization is still being set up
+                  value:
+                    id: forbidden
+                    message: Organization is not in active state. Please try again in a few minutes.
+        '500':
+          description: |
+            Something failed on our side. List your keys before you retry: the key may have been imported. If the error persists, contact support with the time of the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: internal_server_error
+                    message: Unable to create PGP key.
+  /organizations/{organizationId}/pgp-keys/{pgpKeyId}:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - $ref: '#/components/parameters/PgpKeyId'
+    get:
+      operationId: GetPgpKey
+      summary: Retrieve a PGP key
+      tags:
+        - PGP keys
+      description: |
+        Returns one PGP key, without its private half or passphrase.
+      responses:
+        '200':
+          description: Returns the key.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PgpKey'
+              examples:
+                default:
+                  $ref: '#/components/examples/PgpKey'
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '404':
+          $ref: '#/components/responses/PgpKeyNotFound'
+        '500':
+          $ref: '#/components/responses/ReadInternalServerError'
+    patch:
+      operationId: UpdatePgpKey
+      summary: Rename or replace a PGP key
+      tags:
+        - PGP keys
+      description: |
+        Renames a PGP key, replaces it with another key, or both, keeping its `Id`.
+
+        Replacing a key is how you rotate it: automations that use this key's `Id` use the new key from
+        their next run, with no change to them. The new key is read and checked as on import. Replacing a
+        private key with a public one deletes the stored private half, so `pgp-decrypt` actions using the
+        key fail from then on.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePgpKeyRequest'
+            examples:
+              rename:
+                summary: Rename a key
+                value:
+                  Name: Acme Partner (2027)
+              rotate:
+                summary: Replace a partner's key with their new one
+                value:
+                  Key: |
+                    -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+                    xjMEax/6tBYJKwYBBAHaRw8BAQdAE+VXFe7kjpMiRkJl5Adfa5KkOLBa/kpR
+                    6THH6E8xYxPNIkFjbWUgUGFydG5lciA8cGFydG5lckBleGFtcGxlLmNvbT7C
+                    wBMEExYKAIUFgmsf+rQDCwkHCRDzvgxUzv/cekUUAAAAAAAcACBzYWx0QG5v
+                    dGF0aW9ucy5vcGVucGdwanMub3JnwGCCrwF2tJi73Mqmxgjr7OPQ/samtOLs
+                    Kgg/gmLJGyIFFQoIDgwEFgACAQIZAQKbAwIeARYhBBzfydgUCGKluJ+g1fO+
+                    DFTO/9x6AACytgEA/9O7TfRUrKak30eZ0tKOwCmjjBxpU1v8y2xa3h8lf48A
+                    /3Sr1jKENt6p4/8EIFus6vkjRw4HMbyqqDAnJNLDs2MMzjgEax/6tBIKKwYB
+                    BAGXVQEFAQEHQIfR9ZwvLas/el1+kFrePbOopnCVlPBp4c4mA88qgRt4AwEI
+                    B8K+BBgWCgBwBYJrH/q0CRDzvgxUzv/cekUUAAAAAAAcACBzYWx0QG5vdGF0
+                    aW9ucy5vcGVucGdwanMub3JnIxoQXiFoEtraygz6ttuJP3EaBUmam81mqFAW
+                    F6zxUBoCmwwWIQQc38nYFAhipbifoNXzvgxUzv/cegAAYBcA+QF1PvSfLJjH
+                    k4/PLAS4Vi6MtAODT4PdoIkIJvQTKlLfAQDQZQ1DxgfmT5HKaUcRDCGf4cTl
+                    nzrlCjviluotm9jKCw==
+                    =Ef2P
+                    -----END PGP PUBLIC KEY BLOCK-----
+      responses:
+        '200':
+          description: Returns the key as it is now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PgpKey'
+              examples:
+                default:
+                  $ref: '#/components/examples/PgpKey'
+        '400':
+          $ref: '#/components/responses/PgpKeyBadRequest'
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '404':
+          $ref: '#/components/responses/PgpKeyNotFound'
+        '500':
+          description: |
+            Something failed on our side. Retrieve the key before you retry: the change may have been made. If the error persists, contact support with the time of the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: internal_server_error
+                    message: Unable to update PGP key.
+    delete:
+      operationId: DeletePgpKey
+      summary: Delete a PGP key
+      tags:
+        - PGP keys
+      description: |
+        Deletes a PGP key and its stored private half. This can't be undone.
+
+        Automations that use the key aren't changed, but their `pgp-encrypt` and `pgp-decrypt` actions
+        fail from their next run until you point them at another key.
+      responses:
+        '200':
+          description: Returns the deleted key as it was.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PgpKey'
+              examples:
+                default:
+                  $ref: '#/components/examples/PgpKey'
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '404':
+          $ref: '#/components/responses/PgpKeyNotFound'
+        '500':
+          description: |
+            Something failed on our side. Retrieve the key before you retry: it may have been deleted. Retrying is safe either way. If the error persists, contact support with the time of the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: internal_server_error
+                    message: Unable to delete PGP key.
   /organizations/{organizationId}/webhooks:
     parameters:
       - $ref: '#/components/parameters/OrganizationId'
@@ -2841,6 +4165,108 @@ components:
       examples:
         default:
           value: exampleShare001
+    AutomationId:
+      name: automationId
+      in: path
+      required: true
+      description: The automation's `Id`, as returned when it was created or listed.
+      schema:
+        type: string
+        format: uuid
+      examples:
+        default:
+          value: 7e2a4c6f-9b1d-4e3a-8c5f-2a4d6b8e0c13
+    AutomationRunsState:
+      name: state
+      in: query
+      required: false
+      description: Only runs in this state. `pending` is accepted too, and matches no run. Any other value is ignored, and every run is listed.
+      schema:
+        type: string
+        enum:
+          - running
+          - succeeded
+          - failed
+          - timed-out
+          - pending
+      examples:
+        default:
+          value: failed
+    AutomationRunsCreatedGt:
+      name: created.gt
+      in: query
+      required: false
+      description: Only runs started after this time, in Unix epoch **seconds**.
+      schema:
+        type: integer
+      examples:
+        default:
+          value: 1786700000
+    AutomationRunsCreatedGte:
+      name: created.gte
+      in: query
+      required: false
+      description: Only runs started at or after this time, in Unix epoch **seconds**.
+      schema:
+        type: integer
+      examples:
+        default:
+          value: 1786700000
+    AutomationRunsCreatedLt:
+      name: created.lt
+      in: query
+      required: false
+      description: Only runs started before this time, in Unix epoch **seconds**.
+      schema:
+        type: integer
+      examples:
+        default:
+          value: 1786700000
+    AutomationRunsCreatedLte:
+      name: created.lte
+      in: query
+      required: false
+      description: Only runs started at or before this time, in Unix epoch **seconds**.
+      schema:
+        type: integer
+      examples:
+        default:
+          value: 1786700000
+    AutomationRunsLimit:
+      name: limit
+      in: query
+      required: false
+      description: |
+        The number of runs per page, from 1 to 100. Values outside that range are clamped. Without `limit`, or with a value that isn't a number, a page holds 20.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+      examples:
+        default:
+          value: 50
+    AutomationRunId:
+      name: executionId
+      in: path
+      required: true
+      description: The run's `Id`, as returned when it was started or listed.
+      schema:
+        type: string
+      examples:
+        default:
+          value: 9b3d5f7a-2c4e-4a6b-8d0f-1e3a5c7b9d24
+    PgpKeyId:
+      name: pgpKeyId
+      in: path
+      required: true
+      description: The PGP key's `Id`, as returned when the key was imported or listed.
+      schema:
+        type: string
+        format: uuid
+      examples:
+        default:
+          value: 3f6a8c1e-2b4d-4e7f-9a0c-5d1e3b7f9a24
     WebhookId:
       name: webhookId
       in: path
@@ -2916,6 +4342,8 @@ components:
           description: A stable, machine-readable code for the error. Match on it to handle an error.
           enum:
             - invalid_request_body
+            - bad_request
+            - invalid_request
             - invalid_params
             - payment_required
             - forbidden
@@ -2925,6 +4353,8 @@ components:
             - internal_server_error
           x-enumDescriptions:
             invalid_request_body: The request body failed validation. `errors` lists the rejected fields. Returned with `400`.
+            bad_request: The request can't be carried out as sent, for example a webhook that can't be migrated. The `message` says why. Returned with `400`.
+            invalid_request: The request is missing a value or has one that can't be used, for example a manual run without a path. The `message` says why. Returned with `400`.
             invalid_params: 'A value is missing, empty or can''t be used, or the request conflicts with something that already exists: for example, an SSH public key that can''t be read or whose type isn''t accepted, or a login link that already exists. Returned with `422`.'
             payment_required: Your plan doesn't include the feature the request needs. Upgrading resolves it; retrying doesn't. Returned with `402`.
             forbidden: The request is authenticated but not allowed, for example because a plan limit is reached. Returned with `403`.
@@ -2941,9 +4371,15 @@ components:
             - Credentials not found.
         errors:
           description: |
-            The fields that were rejected, and why. Present only on `400` responses, either as an object keyed by field name or as a list of fields. Handle both.
+            The fields that were rejected, and why. Present only on some `400` responses: as an object keyed by field name with an outcome for each, as a list of fields, or, for an automation's schedule, filter or actions, as an object keyed by field name with the reason as text. Handle all three.
           oneOf:
             - $ref: '#/components/schemas/ValidationError'
+            - type: object
+              title: FieldMessages
+              description: The rejected fields, each with why it was rejected.
+              additionalProperties:
+                type: string
+                description: Why the field was rejected.
             - type: array
               description: The fields that were rejected.
               items:
@@ -3542,6 +4978,20 @@ components:
             - $ref: '#/components/schemas/LastLogin'
             - type: 'null'
               description: The credentials have never been used.
+        Sso:
+          type: object
+          description: |
+            Single sign-on for these credentials, once an owner has set it up for them. Returned only when listing credentials, and only its state.
+          required:
+            - State
+          properties:
+            State:
+              type: string
+              description: |
+                `pending` from when the owner creates a one-time link until the person completes it at the organization's identity provider; `bound` after.
+              enum:
+                - pending
+                - bound
         LoginsCount:
           type: integer
           description: How many times the credentials have signed in. Not returned when they are created.
@@ -4287,6 +5737,7 @@ components:
                   - password
                   - publickey
                   - passwordless-email-otp
+                  - sso
             MFA:
               type: object
               description: Your organization's multi-factor authentication settings.
@@ -4324,6 +5775,7 @@ components:
         - Principal
         - Configuration
         - Url
+        - AuthMethod
         - CreatedAt
         - UpdatedAt
       properties:
@@ -4386,6 +5838,13 @@ components:
           items:
             type: string
             description: An origin, such as `https://intranet.example.com`.
+        AuthMethod:
+          type: string
+          description: |
+            How the session was opened. Always `admin`: the session was opened on the credentials' behalf, without their password or a second factor.
+          const: admin
+          examples:
+            - admin
         Configuration:
           $ref: '#/components/schemas/PortalConfiguration'
         CreatedAt:
@@ -4394,16 +5853,6 @@ components:
         UpdatedAt:
           type: integer
           description: When the session last changed, in Unix epoch milliseconds.
-    WebhookType:
-      type: string
-      title: WebhookType
-      description: |
-        Where deliveries go. `webhook` posts signed JSON to an HTTPS endpoint, `slack` and `ms-teams` post a message to an incoming webhook URL, and `email` sends an email.
-      enum:
-        - webhook
-        - slack
-        - ms-teams
-        - email
     WebhookFilter:
       type: object
       title: WebhookFilter
@@ -4452,6 +5901,1100 @@ components:
                   - type: number
                 examples:
                   - incoming/
+    AutomationSchedule:
+      type: object
+      title: AutomationSchedule
+      description: |
+        When a scheduled automation runs. Every schedule starts at `StartDate` and `Time` in `Timezone`, and `Frequency` says how it repeats from there. Top-level fields this schema doesn't list are dropped when it's saved; fields the frequency doesn't use are kept, and ignored. See [running on a schedule](https://sftptogo.com/docs/automation/automations#running-on-a-schedule).
+      required:
+        - Frequency
+        - StartDate
+        - Time
+        - Timezone
+      properties:
+        Frequency:
+          type: string
+          description: |
+            How the schedule repeats:
+
+            - `once`: runs a single time, at the start, then stops.
+            - `hourly`: every hour, at the start's minute.
+            - `daily`: every day, at the start's time.
+            - `weekly`: on each of `DaysOfWeek`, at the start's time.
+            - `monthly`: every month, on the day `MonthlyPattern` describes, at the start's time.
+            - `yearly`: every year, on the start's month and day.
+            - `interval`: every `Interval`, spaced evenly from the start. Unlike the others, it keeps a fixed spacing through daylight saving changes.
+            - `cron`: as `Expression` describes.
+          enum:
+            - once
+            - hourly
+            - daily
+            - weekly
+            - monthly
+            - yearly
+            - interval
+            - cron
+        StartDate:
+          type: string
+          format: date
+          description: The date the schedule starts, `YYYY-MM-DD`, in `Timezone`. For `once`, the start must be in the future.
+          examples:
+            - '2026-12-15'
+        Time:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+          description: The time of day the schedule starts, `HH:MM` on a 24-hour clock, in `Timezone`.
+          examples:
+            - '09:00'
+        Timezone:
+          type: string
+          description: An IANA time zone name. Times follow it, daylight saving included.
+          examples:
+            - America/New_York
+        Interval:
+          type: object
+          title: AutomationScheduleInterval
+          description: For `interval`, required. How far apart runs are.
+          required:
+            - Every
+            - Unit
+          properties:
+            Every:
+              type: integer
+              minimum: 1
+              maximum: 999
+              description: How many `Unit`s between runs.
+            Unit:
+              type: string
+              description: The unit of `Every`.
+              enum:
+                - minutes
+                - hours
+                - days
+                - weeks
+        DaysOfWeek:
+          type: array
+          description: For `weekly`, required. The days to run on, each at most once.
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            description: A day of the week.
+            enum:
+              - SUN
+              - MON
+              - TUE
+              - WED
+              - THU
+              - FRI
+              - SAT
+          examples:
+            - - MON
+              - WED
+              - FRI
+        MonthlyPattern:
+          type: string
+          description: |
+            For `monthly`, which day of each month, read from `StartDate`. `day_of_month`, the default, is the same date; `nth_weekday` is the same weekday in the same week of the month, such as the second Tuesday; `last_weekday` is the last of that weekday in the month.
+          enum:
+            - day_of_month
+            - nth_weekday
+            - last_weekday
+        Expression:
+          type: string
+          maxLength: 256
+          description: |
+            For `cron`, required. A standard five-field cron expression (minute, hour, day of month, month, day of week), or a macro such as `@daily`. Set the day of month or the day of week, and leave the other `*`. See [cron expressions](https://sftptogo.com/docs/automation/automations#cron-expressions).
+          examples:
+            - 0 9 * * 1-5
+        Ends:
+          type: object
+          title: AutomationScheduleEnds
+          description: When a repeating schedule stops. Absent means `never`. A `once` schedule takes only `never`.
+          required:
+            - Type
+          properties:
+            Type:
+              type: string
+              description: '`never`, `on_date` (runs up to the end of `EndDate`, in `Timezone`), or `after_occurrences` (stops after `Occurrences` runs).'
+              enum:
+                - never
+                - on_date
+                - after_occurrences
+            EndDate:
+              type: string
+              format: date
+              description: For `on_date`, the last day the schedule runs, `YYYY-MM-DD`. Must be in the future and after the start.
+            Occurrences:
+              type: integer
+              minimum: 1
+              maximum: 10000
+              description: For `after_occurrences`, how many runs the schedule makes.
+        OverlapPolicy:
+          type: string
+          description: What happens when a run is due while the previous one is still going. `skip`, the default, drops the new run; `allow_all` starts it anyway.
+          enum:
+            - skip
+            - allow_all
+    AutomationActionType:
+      type: string
+      title: AutomationActionType
+      description: |
+        What the action does:
+
+        - `copy-file`, `move-file`: copy or move a file or folder within your storage. A move deletes the original.
+        - `rename-file`: rename a file in place.
+        - `delete-file`: delete a file or folder. Succeeds when it's already gone.
+        - `create-file`: create an empty file, or a folder.
+        - `copy-to-connection`, `move-to-connection`: copy or move a file or folder to a connection.
+        - `copy-from-connection`, `move-from-connection`: bring a file or folder in from a connection. A move deletes each file on the connection once it has arrived.
+        - `pgp-encrypt`, `pgp-decrypt`: encrypt or decrypt a single file of up to 100 MB with one of your PGP keys. The original stays in place.
+        - `webhook-request`: send an HTTP POST describing the event to your endpoint, signed with the automation's `Secret`.
+        - `slack-message`, `ms-teams-message`: post a message describing the event to a Slack or Microsoft Teams channel.
+        - `email-message`: email a notification describing the event.
+        - `delay`: wait before the next action, up to 7 days.
+      enum:
+        - copy-file
+        - move-file
+        - delete-file
+        - rename-file
+        - create-file
+        - copy-to-connection
+        - move-to-connection
+        - copy-from-connection
+        - move-from-connection
+        - webhook-request
+        - slack-message
+        - ms-teams-message
+        - email-message
+        - pgp-encrypt
+        - pgp-decrypt
+        - delay
+    AutomationActionConfig:
+      type: object
+      title: AutomationActionConfig
+      description: |
+        How an action is set up. Which fields apply depends on the action's `Type`, as each field says; a field an action type doesn't use is stored and returned unchanged, and has no effect.
+
+        Paths and names can contain [variables and expressions](https://sftptogo.com/docs/automation/automations#variables), such as `/archive/{{date.year}}/{{file.name}}`, which are filled in each time the action runs. Every path starts with `/`, from the root of your storage, or, on a connection, from the connection's remote path.
+      properties:
+        source:
+          type: string
+          description: |
+            What a file action works on (`copy-file`, `move-file`, `rename-file`, `delete-file`, `pgp-encrypt`, `pgp-decrypt`, `copy-to-connection`, `move-to-connection`), and what a notification describes (`webhook-request`, `slack-message`, `ms-teams-message`, `email-message`):
+
+            - absent: the file or folder that triggered the automation.
+            - `previous`: the file or folder the previous action produced, or removed.
+            - `custom`: the path in `sourcePath`. On a scheduled automation, which has no triggering file, an action that reads a file must use `custom`, or `previous` after an action that produced one.
+
+            `copy-from-connection` and `move-from-connection` read `remotePath` on the connection instead.
+          enum:
+            - previous
+            - custom
+        sourcePath:
+          type: string
+          maxLength: 1024
+          description: |
+            The file or folder to work on when `source` is `custom`. Starts with `/`; a folder ends with `/`. The PGP actions take a single file only.
+          examples:
+            - /incoming/{{date.year}}-{{date.month}}-{{date.day}}/
+        destinationPath:
+          type: string
+          maxLength: 1024
+          description: |
+            Where the result goes. A path ending in `/` is a folder, and the file keeps its name; any other path also names the file. To copy or move a folder, give a path ending in `/`.
+
+            - `copy-file`, `move-file`: required, in your storage.
+            - `create-file`: required. A path ending in `/` creates a folder, any other path an empty file.
+            - `pgp-encrypt`, `pgp-decrypt`: optional. By default, encrypt adds `.pgp` to the source path, and decrypt removes a trailing `.pgp`, `.gpg` or `.asc`.
+            - `copy-to-connection`, `move-to-connection`: optional, on the connection. By default, the connection's remote path.
+            - `copy-from-connection`, `move-from-connection`: required, in your storage.
+          examples:
+            - /archive/{{date.year}}/{{date.month}}/
+        overwrite:
+          type: boolean
+          description: |
+            Whether a file action replaces a file already at the destination. Defaults to `true`. With `false`, an action on a single file fails instead; a folder copied to or from a connection skips the files that already exist. A folder copied or moved within your storage isn't checked: files at the same paths in the destination folder are replaced, and its other files stay.
+        newName:
+          type: string
+          maxLength: 1024
+          description: For `rename-file`, required. The new name, without `/`; the file stays in its folder. To rename a folder, move it instead.
+          examples:
+            - '{{file.basename}}-processed{{file.suffix}}'
+        delayAmount:
+          type: integer
+          minimum: 1
+          description: For `delay`, required. How long to wait, in `delayUnit`. At most 7 days in all.
+          examples:
+            - 2
+        delayUnit:
+          type: string
+          description: For `delay`, required. The unit of `delayAmount`.
+          enum:
+            - seconds
+            - minutes
+            - hours
+            - days
+        endpointUrl:
+          type: string
+          maxLength: 2048
+          description: |
+            For `webhook-request`, required. The public HTTPS URL the request is sent to. Private, loopback and link-local addresses, and URLs with credentials in them, are refused. Variables are allowed in the path and query, not in the host name.
+          examples:
+            - https://hooks.example.com/sftptogo
+        authorizationHeader:
+          type: string
+          maxLength: 4096
+          writeOnly: true
+          description: |
+            For `webhook-request`, optional. Sent as the request's `Authorization` header. Never returned: responses carry `hasAuthorizationHeader` instead. When you update the actions, leave it out to keep the stored value, send a new value to replace it, or send an empty string to remove it.
+        hasAuthorizationHeader:
+          type: boolean
+          readOnly: true
+          description: For `webhook-request`, whether an `Authorization` header is stored. Returned in place of `authorizationHeader`; ignored if you send it.
+        apiVersion:
+          type: string
+          description: |
+            For `webhook-request`, the format of the request body. `2026-07-01.atlas` sends the decoded file path; `2020-01-01`, the format of webhook notifications, sends it URL-encoded. When absent, `2020-01-01` is used, so set it on a new automation. See [API versions](https://sftptogo.com/docs/automation/automations#api-versions).
+          enum:
+            - 2026-07-01.atlas
+            - '2020-01-01'
+        webhookUrl:
+          type: string
+          maxLength: 2048
+          description: |
+            For `slack-message` and `ms-teams-message`, required. The channel's incoming webhook URL, a public HTTPS URL. Anyone who has it can post to the channel, so treat it as a secret.
+          examples:
+            - https://hooks.slack.com/services/T00000000/B00000000/EXAMPLEnotREAL
+        recipientEmail:
+          type: string
+          format: email
+          description: For `email-message`, required. The address the notification is sent to.
+          examples:
+            - ops@example.com
+        connectionId:
+          type: string
+          description: |
+            For `copy-to-connection`, `move-to-connection`, `copy-from-connection` and `move-from-connection`, required. The `Id` of one of your connections, the remote servers and buckets you set up in the dashboard. A fixed value, not a variable.
+        remotePath:
+          type: string
+          maxLength: 1024
+          description: |
+            For `copy-from-connection` and `move-from-connection`, required. The file or folder to bring in, on the connection. Starts with `/`, which stands for the connection's remote path; a folder ends with `/`.
+          examples:
+            - /outgoing/report.csv
+        pgpKeyId:
+          type: string
+          format: uuid
+          description: |
+            For `pgp-encrypt` and `pgp-decrypt`, required. The `Id` of one of your PGP keys. Encrypting needs a key that can encrypt; decrypting needs the private key the file was encrypted to.
+        armor:
+          type: boolean
+          description: |
+            For `pgp-encrypt`, whether the output is ASCII-armored text. Defaults to `true`; `false` writes binary output, about a third smaller.
+    AutomationAction:
+      type: object
+      title: AutomationAction
+      description: One step of an automation. Actions run in order, each after the previous one finishes.
+      required:
+        - Id
+        - Type
+        - Config
+        - ErrorHandling
+        - Order
+      properties:
+        Id:
+          type: string
+          description: Unique identifier of the action within the automation. Send it back when you update the actions, so each keeps its stored `Authorization` header.
+          examples:
+            - 0c4f7a2e-5b8d-4e1a-9f3c-6d2b8e4a1c75
+        Type:
+          $ref: '#/components/schemas/AutomationActionType'
+        Config:
+          $ref: '#/components/schemas/AutomationActionConfig'
+        ErrorHandling:
+          type: string
+          description: What happens when the action fails. `stop` ends the run as failed; `continue` goes on to the next action.
+          enum:
+            - stop
+            - continue
+        Order:
+          type: integer
+          minimum: 1
+          description: The action's position, from 1. Set from the order of the `Actions` list you send.
+    AutomationRunState:
+      type: string
+      title: AutomationRunState
+      description: |
+        `running` while the run is going, then `succeeded`, `failed` (an action set to `stop` failed, or the run was stopped), or `timed-out`.
+      enum:
+        - running
+        - succeeded
+        - failed
+        - timed-out
+    AutomationLastExecution:
+      type: object
+      title: AutomationLastExecution
+      description: The automation's most recent run.
+      required:
+        - Id
+        - State
+      properties:
+        Id:
+          type: string
+          description: The run's `Id`, for the automation runs endpoints.
+          examples:
+            - 9b3d5f7a-2c4e-4a6b-8d0f-1e3a5c7b9d24
+        State:
+          $ref: '#/components/schemas/AutomationRunState'
+        StartedAt:
+          type: integer
+          description: When the run started, in Unix epoch milliseconds. Present while the run is still going.
+        CompletedAt:
+          type: integer
+          description: When the run ended, in Unix epoch milliseconds. Present once it has ended.
+          examples:
+            - 1786788312000
+    Automation:
+      type: object
+      title: Automation
+      description: |
+        An automation: actions that run, in order, when a file event happens or on a schedule.
+
+        An automation listens either for file events (`Topics` lists them, and `Filter` narrows them) or
+        for its schedule (`Topics` is `schedule.triggered` and `Schedule` says when), never both. Its
+        signing secret is returned only when the automation is created and when the secret is rotated.
+        Automations saved before a field existed may not have it, so treat fields that aren't required as
+        optional.
+      required:
+        - Id
+        - OrganizationId
+        - Alias
+        - Topics
+        - Actions
+        - State
+        - CreatedAt
+      properties:
+        Id:
+          type: string
+          format: uuid
+          description: Unique identifier, used in the URL of every request about this automation.
+          examples:
+            - 7e2a4c6f-9b1d-4e3a-8c5f-2a4d6b8e0c13
+        OrganizationId:
+          type: string
+          format: uuid
+          description: The organization the automation belongs to.
+        Alias:
+          type: string
+          maxLength: 80
+          description: The automation's name. Defaults to its `Id`.
+          examples:
+            - Encrypt partner uploads
+        Topics:
+          type: array
+          description: |
+            What starts the automation: one or more of `file.created`, `file.deleted`, `file.downloaded` and `file.infected`, or `schedule.triggered` alone for a scheduled automation. An automation last saved before scheduled automations were renamed may show `schedule`, which means the same as `schedule.triggered`.
+          items:
+            type: string
+            description: A topic.
+          examples:
+            - - file.created
+        Filter:
+          description: |
+            For an event automation, rules an event must match to start a run, or `null` (or absent) when every event of its topics does. `null` on a scheduled automation.
+          anyOf:
+            - $ref: '#/components/schemas/WebhookFilter'
+            - type: 'null'
+        Schedule:
+          description: For a scheduled automation, when it runs. `null` or absent on an event automation.
+          anyOf:
+            - $ref: '#/components/schemas/AutomationSchedule'
+            - type: 'null'
+        ScheduleOccurrencesRun:
+          type: integer
+          minimum: 0
+          description: |
+            For a scheduled automation that ends after a number of runs, how many runs the schedule has started, counted toward `Schedule.Ends.Occurrences`. Runs aren't counted for a schedule without that limit. Absent, or `0`, until the first counted run: saving a schedule that differs in any field from the stored one, even a field its frequency ignores, sets it to `0`.
+        Actions:
+          type: array
+          description: The actions, in the order they run.
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/AutomationAction'
+        State:
+          type: string
+          description: |
+            `enabled` automations run; `paused` ones don't, though you can still start a run yourself. An automation that fails 10 times in a row is paused for you, and your organization's owners are emailed.
+          enum:
+            - enabled
+            - paused
+        ExecutionsCount:
+          type: integer
+          minimum: 0
+          description: How many runs have ended, successfully or not.
+        LastExecution:
+          description: The most recent run, or `null` if there hasn't been one.
+          anyOf:
+            - $ref: '#/components/schemas/AutomationLastExecution'
+            - type: 'null'
+        CreatedAt:
+          type: integer
+          description: When the automation was created, in Unix epoch milliseconds.
+          examples:
+            - 1786701900000
+        UpdatedAt:
+          type: integer
+          description: When the automation last changed, in Unix epoch milliseconds. A run starting or ending changes it too.
+          examples:
+            - 1786788312000
+    AutomationTopic:
+      type: string
+      title: AutomationTopic
+      description: A topic.
+      enum:
+        - file.created
+        - file.deleted
+        - file.downloaded
+        - file.infected
+        - schedule.triggered
+    AutomationActionInput:
+      type: object
+      title: AutomationActionInput
+      description: One step of an automation, as you send it. Actions run in the order of the list.
+      required:
+        - Type
+      properties:
+        Id:
+          type: string
+          description: |
+            The action's `Id`, when you send back an action the automation already has, so it keeps its stored `Authorization` header. Leave it out for a new action; one is assigned.
+        Type:
+          $ref: '#/components/schemas/AutomationActionType'
+        Config:
+          $ref: '#/components/schemas/AutomationActionConfig'
+        ErrorHandling:
+          type: string
+          description: What happens when the action fails. `stop`, the default, ends the run as failed; `continue` goes on to the next action.
+          enum:
+            - stop
+            - continue
+    CreateAutomationRequest:
+      type: object
+      title: CreateAutomationRequest
+      description: A new automation. Send `Topics` and `Actions`; send `Schedule` too for a scheduled automation.
+      required:
+        - Topics
+        - Actions
+      properties:
+        Alias:
+          type: string
+          maxLength: 80
+          description: A name for the automation. Defaults to its `Id`.
+        Topics:
+          type: array
+          minItems: 1
+          description: |
+            What starts the automation: one or more file events, or `schedule.triggered` alone.
+
+            - `file.created`: a file or folder was created, by any means.
+            - `file.deleted`: a file or folder was deleted.
+            - `file.downloaded`: a download of a file started.
+            - `file.infected`: malware scanning found a file infected.
+            - `schedule.triggered`: the automation's `Schedule` came due.
+
+            Files that an automation writes, moves or deletes don't start automations, so an automation can't trigger itself.
+          items:
+            $ref: '#/components/schemas/AutomationTopic'
+        Filter:
+          description: For an event automation, rules an event must match to start a run. Leave it out, or send `null`, to run on every event of the topics. Ignored on a scheduled automation.
+          anyOf:
+            - $ref: '#/components/schemas/WebhookFilter'
+            - type: 'null'
+        Schedule:
+          description: Required with `schedule.triggered`, and ignored otherwise.
+          $ref: '#/components/schemas/AutomationSchedule'
+        Actions:
+          type: array
+          minItems: 1
+          maxItems: 10
+          description: The actions, in the order they run.
+          items:
+            $ref: '#/components/schemas/AutomationActionInput'
+        State:
+          type: string
+          description: '`enabled`, the default, or `paused` to create it without running it yet.'
+          enum:
+            - enabled
+            - paused
+    AutomationWithSecret:
+      title: AutomationWithSecret
+      description: An automation, with its signing secret. Returned only when the automation is created and when its secret is rotated.
+      allOf:
+        - $ref: '#/components/schemas/Automation'
+        - type: object
+          required:
+            - Secret
+          properties:
+            Secret:
+              type: string
+              description: |
+                The signing secret. Each `webhook-request` action signs its request body with it, in the `X-Hub-Signature` header, so your endpoint can check the request came from us. Store it securely: it isn't returned again.
+              examples:
+                - example-signing-secret-not-real-0000000000000000000000000000
+    MigrateWebhookRequest:
+      type: object
+      title: MigrateWebhookRequest
+      description: The webhook to replace with an automation.
+      required:
+        - WebhookId
+      properties:
+        WebhookId:
+          type: string
+          format: uuid
+          description: The `Id` of one of your webhooks.
+          examples:
+            - 1c4e7a9d-3f2b-4d6e-8a1c-5b7d9f2e4a60
+    AutomationMigration:
+      title: AutomationMigration
+      description: The automation that replaces a webhook, with its signing secret, which is the webhook's own.
+      allOf:
+        - $ref: '#/components/schemas/AutomationWithSecret'
+        - type: object
+          required:
+            - SourceWebhook
+          properties:
+            SourceWebhook:
+              type: object
+              title: AutomationMigrationSourceWebhook
+              description: |
+                The webhook that was migrated. `State` is `paused` once it has been paused. If it couldn't be paused, `State` is what it was, and both the webhook and the automation deliver each event: pause the webhook yourself with the webhooks update operation rather than migrating again.
+              required:
+                - Id
+                - State
+              properties:
+                Id:
+                  type: string
+                  format: uuid
+                  description: The webhook's `Id`.
+                State:
+                  type: string
+                  description: The webhook's state now.
+                  enum:
+                    - enabled
+                    - paused
+            DroppedTopics:
+              type: array
+              description: |
+                The webhook's topics that automations don't have, such as `webhook.ping`, and so aren't on the automation. Present once the webhook is paused; empty when every topic carried over.
+              items:
+                type: string
+                description: A topic.
+    UpdateAutomationRequest:
+      type: object
+      title: UpdateAutomationRequest
+      description: |
+        The fields to change. A field you leave out is unchanged. `Actions` replaces the whole list: send every action the automation should have, with the `Id` of each one it already has.
+      properties:
+        Alias:
+          type: string
+          maxLength: 80
+          description: A new name. An empty string sets it back to the automation's `Id`.
+        Topics:
+          type: array
+          minItems: 1
+          description: What starts the automation, as on create. Switching from file events to `schedule.triggered` needs a `Schedule`, and clears `Filter`; switching away from it clears `Schedule`.
+          items:
+            $ref: '#/components/schemas/AutomationTopic'
+        Filter:
+          description: For an event automation, the new filter, or `null` to run on every event of the topics.
+          anyOf:
+            - $ref: '#/components/schemas/WebhookFilter'
+            - type: 'null'
+        Schedule:
+          description: For a scheduled automation, the new schedule. A schedule that differs from the stored one starts its `ScheduleOccurrencesRun` count again; sending the same one changes nothing.
+          $ref: '#/components/schemas/AutomationSchedule'
+        Actions:
+          type: array
+          minItems: 1
+          maxItems: 10
+          description: The complete new list of actions, in the order they run.
+          items:
+            $ref: '#/components/schemas/AutomationActionInput'
+        State:
+          type: string
+          description: '`enabled` or `paused`. Pausing or resuming this way is the same as the pause and resume operations.'
+          enum:
+            - enabled
+            - paused
+    AutomationRunTrigger:
+      type: object
+      title: AutomationRunTrigger
+      description: What started the run.
+      required:
+        - Topic
+        - Actor
+      properties:
+        Topic:
+          type: string
+          description: The topic, such as `file.created`, or `schedule.triggered` for a scheduled run.
+          examples:
+            - file.created
+        Path:
+          description: The file or folder the event was about, without a leading `/`, or the `Path` given for a manual run, trimmed and with its variables filled in. `null` when `Topic` is `schedule.triggered`, which has no file. A rerun keeps the `Path` of the run it replays.
+          anyOf:
+            - type: string
+            - type: 'null'
+          examples:
+            - partners/acme/inbound/orders-2026-07-30.csv
+        Size:
+          description: The file's size in bytes, when known, otherwise `null`. For a manual run, the `Size` given, as given. `null` when `Topic` is `schedule.triggered`. A rerun keeps the `Size` of the run it replays.
+          anyOf:
+            - type: number
+            - type: 'null'
+          examples:
+            - 48213
+        Region:
+          description: The region the file is stored in, when the event said, otherwise `null`.
+          anyOf:
+            - type: string
+            - type: 'null'
+          examples:
+            - us-east-1
+        Actor:
+          type: object
+          title: AutomationRunActor
+          description: |
+            Who or what caused the run. For a file event, who acted on the file, as in webhook notifications. For a scheduled run, the automation itself. For a manual run or a rerun, the team member who started it; started with an API key, `Id` is `manual` or `rerun`.
+          required:
+            - Id
+            - Type
+          properties:
+            Id:
+              type: string
+              description: The actor's identifier, such as the credentials' username for `User`, or the automation's `Id` for `Automation`.
+              examples:
+                - acme-partner
+            Type:
+              type: string
+              description: The kind of actor, such as `User` or `Automation`.
+              examples:
+                - User
+        Filter:
+          description: The automation's filter as it was when the run started, absent when it had none. A manual run records it but doesn't apply it.
+          $ref: '#/components/schemas/WebhookFilter'
+        Schedule:
+          description: For a run the schedule started, the schedule as it was then.
+          $ref: '#/components/schemas/AutomationSchedule'
+    AutomationRunActionOutput:
+      type: object
+      title: AutomationRunActionOutput
+      description: What an action did. Which fields are present depends on its type.
+      properties:
+        SourcePath:
+          type: string
+          description: The file or folder the action worked on.
+        DestinationPath:
+          type: string
+          description: Where the result went, or what was created.
+        NewName:
+          type: string
+          description: For `rename-file`, the new name.
+        PgpKeyId:
+          type: string
+          description: For a PGP action, the `Id` of the key used.
+        PgpKeyName:
+          type: string
+          description: For a PGP action, the key's `Name`.
+        PgpKeyKeyId:
+          type: string
+          description: For a PGP action, the key's OpenPGP `KeyId`.
+        DelaySeconds:
+          type: integer
+          description: For `delay`, how long it waits, in seconds.
+        Delay:
+          type: string
+          description: For `delay`, how long it waits, in words.
+        ResumesAt:
+          type: integer
+          description: For `delay`, when the run goes on, in Unix epoch milliseconds.
+        EndpointUrl:
+          type: string
+          description: For `webhook-request`, the URL the request went to, variables filled in.
+        WebhookUrl:
+          type: string
+          description: For `slack-message` and `ms-teams-message`, the incoming webhook URL posted to. Treat it as a secret.
+        StatusCode:
+          type: integer
+          description: For `webhook-request`, `slack-message` and `ms-teams-message`, the HTTP status the receiver answered with.
+        StatusText:
+          type: string
+          description: The HTTP status text that came with `StatusCode`.
+        Response:
+          type: string
+          maxLength: 1024
+          description: The start of the receiver's response body, up to 1,024 characters.
+        To:
+          type: string
+          description: For `email-message`, the address the email was sent to.
+        Subject:
+          type: string
+          description: For `email-message`, the email's subject.
+        RemotePath:
+          type: string
+          description: For a connection action, the path on the connection.
+        ConnectionId:
+          type: string
+          description: For a connection action, the connection's `Id`.
+        ConnectionName:
+          type: string
+          description: For a connection action, the connection's name.
+        ConnectionType:
+          type: string
+          description: For a connection action, the kind of connection, such as `sftp`.
+        Files:
+          type: integer
+          description: For a connection action, how many files were transferred.
+        Bytes:
+          type: integer
+          description: For a connection action, how many bytes were transferred.
+    AutomationRunAction:
+      type: object
+      title: AutomationRunAction
+      description: One action of a run, with its configuration as it was when the run started, and its outcome.
+      required:
+        - Id
+        - Type
+        - ErrorHandling
+        - State
+        - Config
+      properties:
+        Id:
+          type: string
+          description: The action's `Id` in the automation.
+        Type:
+          $ref: '#/components/schemas/AutomationActionType'
+        ErrorHandling:
+          type: string
+          description: Whether a failure of this action stopped the run (`stop`) or let it go on (`continue`).
+          enum:
+            - stop
+            - continue
+        State:
+          type: string
+          description: '`pending` until the action starts, `running`, then `succeeded` or `failed`.'
+          enum:
+            - pending
+            - running
+            - succeeded
+            - failed
+        Config:
+          $ref: '#/components/schemas/AutomationActionConfig'
+        PgpKeyName:
+          type: string
+          description: For a PGP action, the `Name` of its key when the run started.
+        PgpKeyKeyId:
+          type: string
+          description: For a PGP action, the key's OpenPGP `KeyId` when the run started.
+        Delay:
+          type: string
+          description: For a `delay` action, how long it waits, in words.
+          examples:
+            - 2 hours
+        Request:
+          type: object
+          additionalProperties: true
+          description: |
+            What the action sent, once it has run: the request body of a `webhook-request`, the message posted by a `slack-message` or `ms-teams-message`, the recipient, sender and subject of an `email-message`, or the paths and connection of a file or transfer action. Its fields depend on the action; read it for display or troubleshooting.
+        Output:
+          description: What the action did, once it has succeeded, or `null`.
+          anyOf:
+            - $ref: '#/components/schemas/AutomationRunActionOutput'
+            - type: 'null'
+        Error:
+          description: |
+            Why the action failed, written for people, or `null`. A failure on our side reads "The action failed for an unexpected reason."
+          anyOf:
+            - type: string
+            - type: 'null'
+          examples:
+            - 'Webhook request failed with status 403: Forbidden'
+        StartedAt:
+          description: When the action started, in Unix epoch milliseconds, or `null` before it has.
+          anyOf:
+            - type: integer
+            - type: 'null'
+        CompletedAt:
+          description: When the action ended, in Unix epoch milliseconds, or `null` before it has.
+          anyOf:
+            - type: integer
+            - type: 'null'
+    AutomationRun:
+      type: object
+      title: AutomationRun
+      description: |
+        One run of an automation: what started it, and what each action did. The dashboard calls a run an execution, and so does the API's path (`executions`). Runs are kept for 30 days.
+      required:
+        - Id
+        - AutomationId
+        - OrganizationId
+        - State
+        - TriggerType
+        - Trigger
+        - Actions
+        - StartedAt
+        - CreatedAt
+      properties:
+        Id:
+          type: string
+          description: Unique identifier, used in the URL of every request about this run.
+          examples:
+            - 9b3d5f7a-2c4e-4a6b-8d0f-1e3a5c7b9d24
+        AutomationId:
+          type: string
+          format: uuid
+          description: The automation that ran.
+        OrganizationId:
+          type: string
+          format: uuid
+          description: The organization the automation belongs to.
+        State:
+          $ref: '#/components/schemas/AutomationRunState'
+        TriggerType:
+          type: string
+          description: |
+            How the run started: `event` (a file event matched), `schedule` (the schedule came due), `manual` (started with the create operation, or **Run now** in the dashboard) or `rerun` (a past run replayed).
+          enum:
+            - event
+            - schedule
+            - manual
+            - rerun
+        Trigger:
+          $ref: '#/components/schemas/AutomationRunTrigger'
+        Actions:
+          type: array
+          description: The automation's actions as they were when the run started, in order, each with its outcome. Actions after one that stopped the run stay `pending`.
+          items:
+            $ref: '#/components/schemas/AutomationRunAction'
+        StartedAt:
+          type: integer
+          description: When the run started, in Unix epoch milliseconds.
+          examples:
+            - 1786788300000
+        CompletedAt:
+          description: When the run ended, in Unix epoch milliseconds, or `null` while it's still going.
+          anyOf:
+            - type: integer
+            - type: 'null'
+          examples:
+            - 1786788312000
+        CreatedAt:
+          type: integer
+          description: When the run was recorded, in Unix epoch milliseconds. Runs are listed by it.
+        UpdatedAt:
+          type: integer
+          description: When the run last changed, in Unix epoch milliseconds.
+    StartAutomationRunRequest:
+      type: object
+      title: StartAutomationRunRequest
+      description: The file to run the automation on.
+      properties:
+        Path:
+          type: string
+          maxLength: 1024
+          description: |
+            The file or folder to run on. Required, unless the automation is scheduled. An automation whose `Topics` still shows the older `schedule` needs one too. Can contain [variables and expressions](https://sftptogo.com/docs/automation/automations#variables) that don't depend on a file, such as `{{date.day}}`.
+          examples:
+            - partners/acme/inbound/orders-2026-07-31.csv
+        Topic:
+          type: string
+          description: The event to record the run as. One of the automation's topics; defaults to its first. It doesn't change what the actions do.
+          examples:
+            - file.created
+        Size:
+          type: number
+          description: The file's size in bytes, recorded on the run and available to actions as `{{file.size}}`. Optional.
+    AutomationRunStarted:
+      type: object
+      title: AutomationRunStarted
+      description: A run that has just started.
+      required:
+        - Id
+        - AutomationId
+      properties:
+        Id:
+          type: string
+          description: The new run's `Id`.
+        AutomationId:
+          type: string
+          format: uuid
+          description: The automation that is running.
+        SourceExecutionId:
+          type: string
+          description: For a rerun, the `Id` of the run it replays.
+    PgpKey:
+      type: object
+      title: PgpKey
+      description: |
+        A PGP key your automations use to encrypt files (`pgp-encrypt` actions) or decrypt them (`pgp-decrypt` actions).
+
+        A key imported as a public key can only encrypt. A key imported as a private key can decrypt as
+        well; its private half is stored encrypted, apart from the rest of the key, is used only while an
+        action runs, and is never returned. Only its public half, `PublicKeyArmored`, is. Keys imported
+        before a field existed may not have it, so treat fields that aren't required as optional.
+      required:
+        - Id
+        - OrganizationId
+        - Name
+        - Fingerprint
+        - KeyId
+        - CanEncrypt
+        - CanDecrypt
+        - HasPrivateKey
+        - CreatedAt
+      properties:
+        Id:
+          type: string
+          format: uuid
+          description: Unique identifier, used in the URL of every request about this key and as `pgpKeyId` in an action's configuration.
+          examples:
+            - 3f6a8c1e-2b4d-4e7f-9a0c-5d1e3b7f9a24
+        OrganizationId:
+          type: string
+          format: uuid
+          description: The organization the key belongs to.
+        Name:
+          description: A label for the key. Taken from the key's first user ID when you don't give one, and `null` once you clear it.
+          anyOf:
+            - type: string
+              maxLength: 255
+            - type: 'null'
+          examples:
+            - Acme Partner
+        Fingerprint:
+          type: string
+          description: The key's OpenPGP fingerprint, in lowercase hexadecimal. Compare it with the one the key's owner gives you before you trust the key.
+          examples:
+            - 1cdfc9d8140862a5b89fa0d5f3be0c54ceffdc7a
+        KeyId:
+          type: string
+          description: The key's OpenPGP key ID, 16 hexadecimal digits.
+          examples:
+            - f3be0c54ceffdc7a
+        UserIds:
+          type: array
+          description: The user IDs on the key, usually a name and an email address.
+          items:
+            type: string
+            description: One user ID, as written in the key.
+          examples:
+            - - Acme Partner <partner@example.com>
+        CanEncrypt:
+          type: boolean
+          description: Whether the key has a part that can encrypt, so it can be used by a `pgp-encrypt` action.
+        CanDecrypt:
+          type: boolean
+          description: Whether the key can be used by a `pgp-decrypt` action. True only for a key imported with its private half.
+        ExpiresAt:
+          description: When the key expires, in Unix epoch **seconds**, or `null` when it doesn't.
+          anyOf:
+            - type: integer
+            - type: 'null'
+          examples:
+            - 1830297600
+        PublicKeyArmored:
+          type: string
+          description: The public half of the key, ASCII-armored. Safe to share; give it to whoever sends you files to encrypt for you.
+        HasPrivateKey:
+          type: boolean
+          description: Whether the key was imported with its private half, which is kept for decryption and never returned.
+        HasPassphrase:
+          type: boolean
+          description: Whether the private half is protected by a passphrase. The passphrase is stored with it and never returned.
+        State:
+          type: string
+          description: Always `enabled`.
+          enum:
+            - enabled
+        LastUsedAt:
+          type: integer
+          description: When an automation last used the key, in Unix epoch milliseconds. Absent until it has been used.
+          examples:
+            - 1786788300000
+        LastUsedBy:
+          type: object
+          title: PgpKeyLastUsedBy
+          description: What last used the key. Absent until it has been used.
+          required:
+            - Id
+            - Type
+          properties:
+            Id:
+              type: string
+              description: The `Id` of the automation that used the key.
+            Type:
+              type: string
+              description: Always `Automation`.
+              enum:
+                - Automation
+        CreatedAt:
+          type: integer
+          description: When the key was imported, in Unix epoch milliseconds.
+          examples:
+            - 1786701900000
+        UpdatedAt:
+          type: integer
+          description: When the key was last renamed or replaced, in Unix epoch milliseconds. Using the key doesn't change it.
+          examples:
+            - 1786701900000
+    CreatePgpKeyRequest:
+      type: object
+      title: CreatePgpKeyRequest
+      description: A key to import.
+      required:
+        - Key
+      properties:
+        Key:
+          type: string
+          maxLength: 65536
+          description: |
+            One key, ASCII-armored: a public key block (`-----BEGIN PGP PUBLIC KEY BLOCK-----`), or a private key block (`-----BEGIN PGP PRIVATE KEY BLOCK-----`) to decrypt with as well. Send one key at a time.
+        Name:
+          type: string
+          maxLength: 255
+          description: A label for the key. When empty or absent, the key's first user ID is used.
+        Passphrase:
+          type: string
+          description: |
+            The passphrase that unlocks a protected private key. Required for one; checked on import, so a wrong one is refused now rather than when a file is decrypted. Ignored for a public key or an unprotected private key.
+    UpdatePgpKeyRequest:
+      type: object
+      title: UpdatePgpKeyRequest
+      description: |
+        Send `Name` to rename the key, `Key` (and `Passphrase`, for a protected private key) to replace it with another, or both. A field you leave out is unchanged.
+      properties:
+        Name:
+          type: string
+          maxLength: 255
+          description: The new label. Sending an empty string clears it, and the key's `Name` is then `null`.
+        Key:
+          type: string
+          maxLength: 65536
+          description: |
+            A replacement key, ASCII-armored, as on import. Its fingerprint, user IDs and capabilities replace the old key's; automations that use this key's `Id` use the new key from their next run. Replacing a private key with a public one deletes the stored private half.
+        Passphrase:
+          type: string
+          description: The passphrase of a protected private `Key`. Used only together with `Key`.
+    WebhookType:
+      type: string
+      title: WebhookType
+      description: |
+        Where deliveries go. `webhook` posts signed JSON to an HTTPS endpoint, `slack` and `ms-teams` post a message to an incoming webhook URL, and `email` sends an email.
+      enum:
+        - webhook
+        - slack
+        - ms-teams
+        - email
     WebhookDeliveryAttempt:
       type: object
       title: WebhookDeliveryAttempt
@@ -4797,6 +7340,8 @@ components:
       title: AuditLogEventData
       description: |
         The details of the event. Which fields appear depends on `Type`: a sign-in carries the login name, method and protocol, a file event the path, size and protocol, and a change made in the dashboard what changed and who made it.
+
+        SFTP and FTPS sign-ins (failed ones too), sign-outs and denied operations, and SFTP and FTPS uploads and downloads (`file.uploaded`, `file.upload-failed`, `file.downloaded`, `file.download-failed`), also carry `ServerId`: the ID of the server the session connected to (`s-` followed by 17 hexadecimal characters), or `null` when the event's source doesn't name it. Other events, such as `file.created` and `file.deleted`, events from the web portal, and events recorded before it was added, don't have it.
 
         Passwords, keys, tokens, signing secrets and `Authorization` header values read `[REDACTED]` or are left out.
         Slack and Microsoft Teams incoming-webhook URLs are recorded masked, as
@@ -5237,6 +7782,164 @@ components:
               value:
                 id: payment_required
                 message: Unfortunately, your current plan is ineligible to use Automations. To use this feature, please upgrade.
+    ReadInternalServerError:
+      description: |
+        Something failed on our side. Retrying is safe. If the error persists, contact support with the time of the request.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            default:
+              summary: For example, when retrieving an automation
+              value:
+                id: internal_server_error
+                message: Unable to get Automation.
+    AutomationBadRequest:
+      description: |
+        The automation can't be saved as sent. The `message` says why; when the problem is a single field, `errors` names it. Fix the request rather than retrying it.
+
+        This includes a schedule that is refused when it's set up. On create, the automation then exists, paused; on update, the other changes are saved. Retrieve or list your automations before you retry.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            fields:
+              summary: A field fails validation
+              value:
+                id: invalid_request_body
+                message: Invalid request body.
+                errors:
+                  isValid: false
+                  HasActions:
+                    isInvalid: true
+                    message: You must include at least one action.
+            action:
+              summary: An action is set up wrongly
+              value:
+                id: invalid_request_body
+                message: Destination path is required for copy-file action.
+            schedule:
+              summary: The schedule can't run
+              value:
+                id: invalid_request_body
+                message: The start date and time must be in the future.
+                errors:
+                  startDate: The start date and time must be in the future.
+    AutomationForbidden:
+      description: |
+        Your plan's limit on automations is reached, or your organization is still being set up. The `message` says which. Delete an automation or upgrade, or retry in a few minutes.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            limit:
+              summary: The plan's limit on automations is reached
+              value:
+                id: forbidden
+                message: You have reached the maximum number of automations (10).
+            notReady:
+              summary: The organization is still being set up
+              value:
+                id: forbidden
+                message: Organization is not in active state. Please try again in a few minutes.
+    WebhookNotFound:
+      description: |
+        No such webhook, or it belongs to another organization. The two cases look the same, so the existence of another organization's webhooks can't be probed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            default:
+              value:
+                id: not_found
+                message: Webhook not found.
+    AutomationNotFound:
+      description: |
+        No such automation, or it belongs to another organization. The two cases look the same, so the existence of another organization's automations can't be probed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            default:
+              value:
+                id: not_found
+                message: Automation not found.
+    AutomationStateInternalServerError:
+      description: |
+        Something failed on our side. For a scheduled automation, this includes a schedule that couldn't be updated; the automation's `State` may still have changed. Retrieve the automation before you retry. If the error persists, contact support with the time of the request.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            pause:
+              summary: When pausing
+              value:
+                id: internal_server_error
+                message: Unable to pause automation.
+            resume:
+              summary: When resuming
+              value:
+                id: internal_server_error
+                message: Unable to resume automation.
+    AutomationRunNotFound:
+      description: |
+        No such automation, or no such run of it: the run may be older than 30 days, belong to another automation, or belong to another organization. These cases look the same, so other organizations' runs can't be probed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            automation:
+              summary: No such automation
+              value:
+                id: not_found
+                message: Automation not found.
+            run:
+              summary: No such run of this automation
+              value:
+                id: not_found
+                message: Automation execution not found.
+    PgpKeyBadRequest:
+      description: |
+        The key can't be imported as sent. The `message` says why: a field fails validation, the key can't be read, or a protected private key's passphrase is missing or wrong. Fix the request rather than retrying it.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            missing:
+              summary: No key was sent
+              value:
+                id: invalid_request_body
+                message: A PGP key is required.
+            unreadable:
+              summary: The key can't be read
+              value:
+                id: invalid_request_body
+                message: 'Could not read the PGP key: Misformed armored text'
+            passphrase:
+              summary: A protected private key without its passphrase
+              value:
+                id: invalid_request_body
+                message: This private key is passphrase-protected. Please provide its passphrase.
+    PgpKeyNotFound:
+      description: |
+        No such PGP key, or it belongs to another organization. The two cases look the same, so the existence of another organization's keys can't be probed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            default:
+              value:
+                id: not_found
+                message: PGP key not found.
     InternalServerError:
       description: |
         Something failed on our side.
@@ -5284,18 +7987,6 @@ components:
                   Filter:
                     isInvalid: true
                     message: A path never starts with /. Write incoming/ rather than /incoming/.
-    WebhookNotFound:
-      description: |
-        No such webhook, or it belongs to another organization. The two cases look the same, so the existence of another organization's webhooks can't be probed.
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
-          examples:
-            default:
-              value:
-                id: not_found
-                message: Webhook not found.
   examples:
     Credentials:
       summary: Credentials that have been in use
@@ -5389,3 +8080,188 @@ components:
         Fingerprint: SHA256:QBdJI16eud0dUUJerJVIdPT9+BnoSiPriChkUqw/lSc
         CreatedAt: 1780761600000
         UpdatedAt: 1780761600000
+    Automation:
+      summary: Encrypt partner uploads, then notify an endpoint
+      value:
+        Id: 7e2a4c6f-9b1d-4e3a-8c5f-2a4d6b8e0c13
+        OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+        Alias: Encrypt partner uploads
+        Topics:
+          - file.created
+        Filter:
+          operator: and
+          rules:
+            - key: path
+              operator: starts-with
+              value: partners/acme/inbound/
+            - key: type
+              operator: is
+              value: file
+        Schedule: null
+        Actions:
+          - Id: 0c4f7a2e-5b8d-4e1a-9f3c-6d2b8e4a1c75
+            Type: pgp-encrypt
+            Config:
+              pgpKeyId: 3f6a8c1e-2b4d-4e7f-9a0c-5d1e3b7f9a24
+              destinationPath: /partners/acme/encrypted/
+              armor: true
+            ErrorHandling: stop
+            Order: 1
+          - Id: 5e1b3d7f-9a2c-4e6b-8d0f-3a5c7e9b1d42
+            Type: webhook-request
+            Config:
+              source: previous
+              endpointUrl: https://hooks.example.com/sftptogo
+              apiVersion: 2026-07-01.atlas
+              hasAuthorizationHeader: true
+            ErrorHandling: stop
+            Order: 2
+        State: enabled
+        ExecutionsCount: 42
+        LastExecution:
+          Id: 9b3d5f7a-2c4e-4a6b-8d0f-1e3a5c7b9d24
+          State: succeeded
+          CompletedAt: 1786788312000
+        CreatedAt: 1786701900000
+        UpdatedAt: 1786788312000
+    ScheduledAutomation:
+      summary: Create tomorrow's inbound folder every weekday evening
+      value:
+        Id: 2d6f8b0a-4c1e-4a3b-9e5d-7f9b1d3e5a68
+        OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+        Alias: Prepare tomorrow's inbound folder
+        Topics:
+          - schedule.triggered
+        Filter: null
+        Schedule:
+          Frequency: weekly
+          StartDate: '2026-12-15'
+          Time: '18:00'
+          Timezone: America/New_York
+          DaysOfWeek:
+            - MON
+            - TUE
+            - WED
+            - THU
+            - FRI
+          Ends:
+            Type: never
+          OverlapPolicy: skip
+        ScheduleOccurrencesRun: 12
+        Actions:
+          - Id: 8a0c2e4f-6b1d-4f3a-9c5e-7b9d1f3a5c80
+            Type: create-file
+            Config:
+              destinationPath: /inbound/{{$fromMillis(($number(date.epoch) + 86400) * 1000, "[Y0001]-[M01]-[D01]")}}/
+            ErrorHandling: stop
+            Order: 1
+        State: enabled
+        ExecutionsCount: 12
+        LastExecution:
+          Id: 4c6e8a0b-2d4f-4b6a-8c0e-2f4a6c8e0b17
+          State: succeeded
+          CompletedAt: 1787090401000
+        CreatedAt: 1786000000000
+        UpdatedAt: 1787090401000
+    AutomationRun:
+      summary: A run that encrypted an upload, then failed to notify an endpoint
+      value:
+        Id: 9b3d5f7a-2c4e-4a6b-8d0f-1e3a5c7b9d24
+        AutomationId: 7e2a4c6f-9b1d-4e3a-8c5f-2a4d6b8e0c13
+        OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+        State: failed
+        TriggerType: event
+        Trigger:
+          Topic: file.created
+          Path: partners/acme/inbound/orders-2026-07-30.csv
+          Region: us-east-1
+          Size: 48213
+          Actor:
+            Id: acme-partner
+            Type: User
+          Filter:
+            operator: and
+            rules:
+              - key: path
+                operator: starts-with
+                value: partners/acme/inbound/
+        Actions:
+          - Id: 0c4f7a2e-5b8d-4e1a-9f3c-6d2b8e4a1c75
+            Type: pgp-encrypt
+            ErrorHandling: stop
+            State: succeeded
+            Config:
+              pgpKeyId: 3f6a8c1e-2b4d-4e7f-9a0c-5d1e3b7f9a24
+              destinationPath: /partners/acme/encrypted/
+            PgpKeyName: Acme Partner
+            PgpKeyKeyId: f3be0c54ceffdc7a
+            Output:
+              SourcePath: partners/acme/inbound/orders-2026-07-30.csv
+              DestinationPath: partners/acme/encrypted/orders-2026-07-30.csv.pgp
+              PgpKeyId: 3f6a8c1e-2b4d-4e7f-9a0c-5d1e3b7f9a24
+              PgpKeyName: Acme Partner
+              PgpKeyKeyId: f3be0c54ceffdc7a
+            Error: null
+            StartedAt: 1786788300400
+            CompletedAt: 1786788304100
+          - Id: 5e1b3d7f-9a2c-4e6b-8d0f-3a5c7e9b1d42
+            Type: webhook-request
+            ErrorHandling: stop
+            State: failed
+            Config:
+              source: previous
+              endpointUrl: https://hooks.example.com/sftptogo
+              apiVersion: 2026-07-01.atlas
+              hasAuthorizationHeader: true
+            Request:
+              Topic: file.created
+              Data:
+                Path: /partners/acme/encrypted/orders-2026-07-30.csv.pgp
+            Output: null
+            Error: 'Webhook request failed with status 403: Forbidden'
+            StartedAt: 1786788304200
+            CompletedAt: 1786788304900
+        StartedAt: 1786788300000
+        CompletedAt: 1786788305000
+        CreatedAt: 1786788300000
+        UpdatedAt: 1786788305000
+    PgpKey:
+      summary: A partner's public key
+      value:
+        Id: 3f6a8c1e-2b4d-4e7f-9a0c-5d1e3b7f9a24
+        OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+        Name: Acme Partner
+        Fingerprint: 1cdfc9d8140862a5b89fa0d5f3be0c54ceffdc7a
+        KeyId: f3be0c54ceffdc7a
+        UserIds:
+          - Acme Partner <partner@example.com>
+        CanEncrypt: true
+        CanDecrypt: false
+        ExpiresAt: null
+        PublicKeyArmored: |
+          -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+          xjMEax/6tBYJKwYBBAHaRw8BAQdAE+VXFe7kjpMiRkJl5Adfa5KkOLBa/kpR
+          6THH6E8xYxPNIkFjbWUgUGFydG5lciA8cGFydG5lckBleGFtcGxlLmNvbT7C
+          wBMEExYKAIUFgmsf+rQDCwkHCRDzvgxUzv/cekUUAAAAAAAcACBzYWx0QG5v
+          dGF0aW9ucy5vcGVucGdwanMub3JnwGCCrwF2tJi73Mqmxgjr7OPQ/samtOLs
+          Kgg/gmLJGyIFFQoIDgwEFgACAQIZAQKbAwIeARYhBBzfydgUCGKluJ+g1fO+
+          DFTO/9x6AACytgEA/9O7TfRUrKak30eZ0tKOwCmjjBxpU1v8y2xa3h8lf48A
+          /3Sr1jKENt6p4/8EIFus6vkjRw4HMbyqqDAnJNLDs2MMzjgEax/6tBIKKwYB
+          BAGXVQEFAQEHQIfR9ZwvLas/el1+kFrePbOopnCVlPBp4c4mA88qgRt4AwEI
+          B8K+BBgWCgBwBYJrH/q0CRDzvgxUzv/cekUUAAAAAAAcACBzYWx0QG5vdGF0
+          aW9ucy5vcGVucGdwanMub3JnIxoQXiFoEtraygz6ttuJP3EaBUmam81mqFAW
+          F6zxUBoCmwwWIQQc38nYFAhipbifoNXzvgxUzv/cegAAYBcA+QF1PvSfLJjH
+          k4/PLAS4Vi6MtAODT4PdoIkIJvQTKlLfAQDQZQ1DxgfmT5HKaUcRDCGf4cTl
+          nzrlCjviluotm9jKCw==
+          =Ef2P
+          -----END PGP PUBLIC KEY BLOCK-----
+        HasPrivateKey: false
+        HasPassphrase: false
+        State: enabled
+        LastUsedAt: 1786788300000
+        LastUsedBy:
+          Id: 7e2a4c6f-9b1d-4e3a-8c5f-2a4d6b8e0c13
+          Type: Automation
+        CreatedAt: 1786701900000
+        UpdatedAt: 1786701900000

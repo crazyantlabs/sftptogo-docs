@@ -82,7 +82,7 @@ A client that offers only `ssh-rsa` host key signatures, only SHA-1 MACs, only `
 
 ### TLS cipher suites for FTPS {#security-policy-2025-03-tls}
 
-Not every server accepts FTPS. Refer to [Connect using FTPS](../how-to-connect/connect-using-ftps.md). The servers that do accept FTPS:
+Every server accepts FTPS. Refer to [Connect using FTPS](../how-to-connect/connect-using-ftps.md). For FTPS, the servers:
 
 - Use TLS 1.2 only. They refuse TLS 1.1 and TLS 1.3.
 - Present an RSA certificate, so a connection uses an ECDHE key exchange with RSA authentication.
@@ -147,7 +147,7 @@ To check the fingerprint of the host key your client receives, refer to [How to 
 
 ### TLS cipher suites for FTPS {#security-policy-2018-11-tls}
 
-Not every server accepts FTPS. Refer to [Connect using FTPS](../how-to-connect/connect-using-ftps.md). The servers that do accept FTPS:
+Every server accepts FTPS. Refer to [Connect using FTPS](../how-to-connect/connect-using-ftps.md). For FTPS, the servers:
 
 - Use TLS 1.2 only. They refuse TLS 1.1 and TLS 1.3.
 - Present an RSA certificate, so a connection uses an ECDHE key exchange with RSA authentication.

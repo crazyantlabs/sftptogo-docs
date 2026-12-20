@@ -19,7 +19,7 @@ Webhook notifications are sent as HTTP POST requests to a URL of your choosing. 
 Please note that our webhooks don’t work with self-signed certs. If a webhook detects a self-signed cert, it will result in an error and no request will be sent.
 :::
 
-The **Webhooks** tab is shown only to organizations that already have a webhook. An organization without one can't create webhooks: [create an automation](./automations.md#creating-an-automation) instead.
+**Webhooks** appears in the dashboard menu only for organizations that already have a webhook. An organization without one can't create webhooks: [create an automation](./automations.md#creating-an-automation) instead.
 
 To add a webhook, click **Webhooks** from the menu, and then click the `Add webhook` button.
 
