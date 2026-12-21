@@ -325,6 +325,8 @@ To choose what the preview shows:
 
 The settings are in two tabs, **Styles** and [**Business information**](#public-business-information). To apply your changes, click **Save and set live**, which saves both tabs. Sessions that are already open aren't affected.
 
+While you have unsaved changes, **Undo all** appears next to **Save and set live**. Click it to put every unsaved change in both tabs back to the last save.
+
 ### Set your branding
 
 Customize your web portal's appearance under **Set your branding**, in the **Styles** tab, by selecting your icon, logo, and colors for both light and dark modes.
