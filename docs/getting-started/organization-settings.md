@@ -11,7 +11,7 @@ The settings menu lists the settings sections. Click a section to open it. Each 
 
 Where you find the settings menu depends on your [dashboard layout](./dashboard.md#layout):
 
-- **Sidebar**: the settings menu takes the place of the dashboard's pages in the sidebar. On a small screen, tap the menu button at the top of the page to open it. To go back to the page you came from, click **Settings**, with the left arrow, at the top of the menu.
+- **Sidebar**: the settings menu takes the place of the dashboard's pages in the sidebar. On a small screen, tap the menu button at the top of the page to open it. To go back to the page you came from, click **Back**, with the left arrow, at the top of the menu.
 - **Tabs**: the settings menu is on the left of the page. On a phone, it's a row you can scroll sideways, below the search box.
 
 ![Organization settings, with the sidebar listing its sections and the General section open](../../static/img/organization-settings-general.png)
