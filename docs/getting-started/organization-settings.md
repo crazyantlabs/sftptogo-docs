@@ -48,7 +48,7 @@ In **Organization settings**, open **General** to change your organization's nam
 
 ## Team {#access---team-management}
 
-The **Team** section lists the accounts that have access to the organization's dashboard. Owners can invite more team members, change their roles, and view and reset their multi-factor authentication status.
+The **Team** section shows the **Team members** list: the accounts that have access to the organization's dashboard. Owners can invite more team members, change their roles, and view and reset their multi-factor authentication status.
 
 To invite a team member:
 
