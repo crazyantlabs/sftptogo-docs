@@ -3,7 +3,7 @@ sidebar_label: 'Organization settings'
 title: 'Organization settings'
 sidebar_position: 40
 ---
-Organization settings is where you manage your organization's details, team, security, network, web portal, usage and billing. To open it, click **Settings** in the dashboard menu.
+Organization settings is where you manage your organization's details, team, security, network, branding, web portal, usage and billing. To open it, click **Settings** in the dashboard menu.
 
 ## Finding a setting {#finding-a-setting}
 
@@ -11,7 +11,7 @@ The settings menu lists the settings sections. Click a section to open it. Each 
 
 Where you find the settings menu depends on your [dashboard layout](./dashboard.md#layout):
 
-- **Sidebar**: the settings menu takes the place of the dashboard's pages in the sidebar. On a small screen, tap the menu button at the top of the page to open it. To go back to the page you came from, click **Settings**, with the left arrow, at the top of the menu.
+- **Sidebar**: the settings menu takes the place of the dashboard's pages in the sidebar. On a small screen, tap the menu button at the top of the page to open it. To go back to the page you came from, click **Back**, with the left arrow, at the top of the menu.
 - **Tabs**: the settings menu is on the left of the page. On a phone, it's a row you can scroll sideways, below the search box.
 
 ![Organization settings, with the sidebar listing its sections and the General section open](../../static/img/organization-settings-general.png)
@@ -35,7 +35,8 @@ The sections, in the order the settings menu lists them:
 | [Audit logs](#audit-logs) | Viewing, exporting and streaming audit logs |
 | [Network](#network) | Servers, domains and inbound rules |
 | [Connections & keys](#connections-and-keys) | Connections, outbound IP addresses and encryption keys |
-| [Web portal](#web-portal) | The portal login link, public business information, branding and advanced search _(Beta)_ |
+| [Branding](#branding) | Your web portal's icon, logo and colors, and your public business information |
+| [Web portal](#web-portal) | The portal login link and advanced search _(Beta)_ |
 | [Usage](#usage) | Your usage metrics |
 | [Billing](#billing) | Your subscription and billing portal |
 
@@ -47,7 +48,7 @@ In **Organization settings**, open **General** to change your organization's nam
 
 ## Team {#access---team-management}
 
-The **Team** section lists the accounts that have access to the organization's dashboard. Owners can invite more team members, change their roles, and view and reset their multi-factor authentication status.
+The **Team** section shows the **Team members** list: the accounts that have access to the organization's dashboard. Owners can invite more team members, change their roles, and view and reset their multi-factor authentication status.
 
 To invite a team member:
 
@@ -311,28 +312,62 @@ Connections and outbound IP addresses appear in **Connections & keys** only for 
 
 PGP keys that automations encrypt and decrypt files with. Refer to [Encryption keys](../security/encryption-keys).
 
-## Web portal {#web-portal}
+## Branding {#branding}
 
-The web portal enables users to sign in and manage files in their designated home directories directly through their web browser. To activate it, open **Web portal** in **Organization settings** and turn on the **Active** switch under **Portal login link**. Once the web portal is enabled, your organization's login link is displayed there, ready to copy and share.
+The **Branding** section is where you customize how your web portal, and the emails it sends to your users, look. A preview is beside the settings, and follows your changes before you save them. On a small screen, the preview is at the top of the page, with the settings under it.
 
-:::info
-When the web portal is activated in your organization, any credentials can log in and manage files, provided the user or organization's inbound network rules permit access.
-:::
+![The Branding section of organization settings, with a preview of the web portal beside the Styles tab, which shows the icon, logo and brand color settings](../../static/img/organization-settings-branding.png)
 
-### Public business information
+To choose what the preview shows:
 
-Input the information you want to be accessible to web portal users. The business partner information influences the site title. You can opt to leave these fields empty to use the default text and links.
+- **Web portal** shows your web portal's sign-in page. The sun or moon button switches it between light and dark mode. The button changes the preview only.
+- **Emails** shows the emails that include your branding, such as **Sign-in code** and **Password reset**. Select an email from the list.
 
-### Branding
+The settings are in two tabs, **Styles** and [**Business information**](#public-business-information). To apply your changes, click **Save and set live**, which saves both tabs. Sessions that are already open aren't affected.
 
-Customize your web portal's appearance under **Set your branding**, by selecting your icon, logo, and colors for both light and dark modes.
+While you have unsaved changes, **Undo all** appears next to **Save and set live**. Click it to put every unsaved change in both tabs back to the last save.
+
+### Set your branding
+
+Customize your web portal's appearance under **Set your branding**, in the **Styles** tab, by selecting your icon, logo, and colors for both light and dark modes.
 
 For both the icon and the logo you can either upload an image or point to one you already host at an `https://` address. Uploading is usually simpler, since you don't need somewhere to publish the file first. To swap an image later, select it and choose a new file or address; to go back to the default, remove it.
 
 Uploads accept PNG, JPEG, GIF, WebP and SVG images of up to 1 MB.
 
 :::info
-The icon serves as your site's favicon and the primary logo, unless you choose to use a logo instead. We recommend using a rectangular image with dimensions of 128x128 pixels.
+The icon serves as your site's favicon and the primary logo, unless you choose to use a logo instead. We recommend a square icon of at least 192x192 pixels, and a logo at least 192 pixels wide and 32 pixels high.
+:::
+
+The **Styles** tab also includes:
+
+- **Icon and logo size**: click the size under the image, such as **32 × 32 px**, to change it. The logo's size is a maximum width and height.
+- **Use logo instead of icon**: shows your logo in place of the icon and business name.
+- **Brand colors**: the **Background** and **Primary** colors, in a **Light mode** and a **Dark mode** column. To start from a ready-made pair of colors, open the column's **Presets** menu.
+- **Display a subtle link to the SFTP To Go website**: shows or hides the "Powered by SFTP To Go" link.
+- **Add your domain**: shows the domain your web portal uses. To change it, refer to [Domains](#domains).
+
+**Reset to defaults** sets the icon, the logo, their sizes, **Use logo instead of icon** and the brand colors of both modes back to their defaults. It doesn't change the link to the SFTP To Go website, your domain or your business information. The defaults take effect only after you click **Save and set live**.
+
+:::info
+Hiding the link to the SFTP To Go website and using a custom domain for your web portal are only available with certain plans. Read more about our different plans [here](https://sftptogo.com/pricing)
+:::
+
+### Public business information {#public-business-information}
+
+In the **Business information** tab, input the information you want to be accessible to web portal users. The business partner information influences the site title. You can opt to leave these fields empty to use the default text and links.
+
+- **Business name**: up to 80 characters.
+- **Headline**: a few words about your business, shown as a tag line in your web portal. Up to 150 characters.
+- **Business website**, **Terms of service**, **Privacy policy** and **Support website**: links to your pages, each starting with `https://`.
+- **Support email**: the address your customers can use to contact your support.
+
+## Web portal {#web-portal}
+
+The web portal enables users to sign in and manage files in their designated home directories directly through their web browser. To activate it, open **Web portal** in **Organization settings** and turn on the **Active** switch under **Portal login link**. Once the web portal is enabled, your organization's login link is displayed there, ready to copy and share.
+
+:::info
+When the web portal is activated in your organization, any credentials can log in and manage files, provided the user or organization's inbound network rules permit access.
 :::
 
 ### Advanced search
