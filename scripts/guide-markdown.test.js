@@ -40,7 +40,8 @@ test('relative links become absolute page URLs', () => {
 });
 
 test('reference-style links and images become absolute too', () => {
-  const markdown = convert('See [the dashboard][dash] and ![a picture][pic].\n\n[dash]: ./dashboard.md#layout\n[pic]: /img/x.png "X"\n');
+  const markdown = convert('See [the dashboard][dash] and ![a picture][pic].\n\n[dash]: ./dashboard.md#layout\n[pic]: /img/x.png "X"\n[spaced]: </img/my photo.png>\n');
+  assert.ok(markdown.includes('[spaced]: https://sftptogo.com/docs/img/my%20photo.png\n'), markdown);
   assert.ok(markdown.includes('[dash]: https://sftptogo.com/docs/getting-started/dashboard#layout\n'), markdown);
   assert.ok(markdown.includes('[pic]: https://sftptogo.com/docs/img/x.png "X"'), markdown);
 });
@@ -76,6 +77,8 @@ test('code blocks, imports in them and admonitions are kept as written', () => {
 
 test('tilde and longer fences are kept as written', () => {
   const tilde = '~~~md\n[example](./missing.md)\n```\n[still code](./missing.md)\n~~~';
+  const mixed = '~~~\n~~~`\n[example](./missing.md)\n~~~';
+  assert.ok(convert(mixed).includes(mixed));
   const longer = '````md\n```\n[example](./missing.md)\n```\n````';
   const markdown = convert(`${tilde}\n\n${longer}\n\nAfter [a page](./dashboard.md).`);
   assert.ok(markdown.includes(tilde) && markdown.includes(longer), markdown);
