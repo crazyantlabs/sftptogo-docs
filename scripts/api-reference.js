@@ -36,9 +36,10 @@ function siblingLink(slug) {
   return `./${HAND_WRITTEN_FILES[slug]}`;
 }
 
-// Where a page's Markdown copy is served.
+// Where a page's Markdown copy is served: its path plus `.md`, or `index.md`
+// for a page at a folder's root (the docs overview at /docs/).
 function markdownCopyPath(pagePath) {
-  return `${pagePath}.md`;
+  return pagePath.endsWith('/') ? `${pagePath}index.md` : `${pagePath}.md`;
 }
 
 const kebabCase = require('lodash/kebabCase');
