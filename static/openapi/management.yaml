@@ -64,6 +64,16 @@ tags:
   - name: Automation runs
     description: |
       The execution history of an automation: what triggered it, what each action did, and whether it succeeded. Individual runs can be replayed.
+  - name: Connections
+    description: |
+      The remote servers and storage your automations copy and move files to and from, such as a partner's SFTP server or your own bucket.
+
+      A connection can be an SFTP, FTPS or WebDAV server, an Amazon S3 bucket reached with an access key
+      or through an IAM role, a bucket at an S3-compatible provider, or a Box account. Set one up once,
+      then use its `Id` as `connectionId` in automation actions. Its credentials are never returned. Box
+      connections are created and reconnected in the dashboard, where you sign in to Box; every other
+      operation here works on them. See the
+      [connections guide](https://sftptogo.com/docs/automation/connections).
   - name: PGP keys
     description: Keys used by automations that encrypt or decrypt files.
   - name: Webhooks
@@ -3215,6 +3225,682 @@ paths:
                   value:
                     id: internal_server_error
                     message: Unable to rerun automation execution.
+  /organizations/{organizationId}/connections:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    get:
+      operationId: ListConnections
+      summary: List connections
+      tags:
+        - Connections
+      description: |
+        Lists all of your organization's connections, in no particular order.
+
+        The list isn't paged. Credentials are never returned. Connections you created stay listed after
+        a change to a plan that doesn't include them.
+      responses:
+        '200':
+          description: Returns every connection in your organization.
+          content:
+            application/json:
+              schema:
+                type: array
+                description: The connections.
+                items:
+                  $ref: '#/components/schemas/Connection'
+              examples:
+                default:
+                  summary: A WebDAV server, a bucket reached through a role, and a Box account
+                  value:
+                    - Id: 5c8e1a3f-7b2d-4f6a-9e0c-3d5b7f9a1c24
+                      OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+                      Name: Acme Nextcloud
+                      Type: webdav
+                      Config:
+                        Url: https://cloud.example.com/remote.php/dav/files/acme
+                        Vendor: nextcloud
+                        Username: acme
+                      HasPassword: true
+                      State: disabled
+                      Health:
+                        Status: failing
+                        LastFailureAt: 1786788300000
+                        LastErrorCode: authentication-failed
+                        LastErrorMessage: The remote rejected the credentials.
+                      ConsecutiveFailuresCount: 10
+                      CreatedAt: 1786701900000
+                      UpdatedAt: 1786701900000
+                    - Id: 8d0f2b4c-6e1a-4c3d-8f5b-7a9c1e3d5f68
+                      OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+                      Name: Acme reports bucket
+                      Type: s3
+                      Config:
+                        Bucket: acme-reports
+                        Region: eu-west-1
+                        AuthMethod: role
+                        RoleArn: arn:aws:iam::123456789012:role/SftpToGoConnectionAcme
+                      HasAccessKey: false
+                      State: enabled
+                      CreatedAt: 1786701900000
+                      UpdatedAt: 1786701900000
+                    - Id: 1e3a5c7d-9f2b-4a6c-8b0d-4f6e8a1c3b57
+                      OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+                      Name: Finance Box
+                      Type: box
+                      Config:
+                        AccountId: '30000000001'
+                        AccountLogin: jane.doe@example.com
+                        AccountName: Jane Doe
+                      HasAuthorization: true
+                      TokenRefreshedAt: 1786701900000
+                      State: enabled
+                      CreatedAt: 1786701900000
+                      UpdatedAt: 1786701900000
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '500':
+          $ref: '#/components/responses/ReadInternalServerError'
+    post:
+      operationId: CreateConnection
+      summary: Create a connection
+      tags:
+        - Connections
+      description: |
+        Saves a remote server or bucket that automation actions can then copy and move files to and from.
+
+        The details are checked for form only; nothing connects to the remote. Test the connection first,
+        and send back what the test finds:
+
+        - For SFTP, send the test's `HostKeyFingerprint`. Without it the connection is saved, but automation
+        actions that use it fail until you pin a host key.
+        - For Amazon S3 without a `Region`, send the test's `Region`.
+
+        A connection is always created `enabled`. Fields its type doesn't use are dropped. A Box connection
+        can't be created here, because someone has to sign in to Box: create it in the
+        [dashboard](https://sftptogo.com/docs/automation/connections#box).
+
+        The body is checked before your plan is, so an invalid one gets `400` on any plan.
+      x-plan:
+        feature: remote-connections
+        limit: connections
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateConnectionRequest'
+            examples:
+              sftp:
+                summary: An SFTP server, with a password
+                value:
+                  Name: Acme Partner SFTP
+                  Type: sftp
+                  Config:
+                    Host: sftp.example.com
+                    Port: 22
+                    Username: sftptogo
+                    RootPath: /incoming
+                    AuthMethod: password
+                  Credentials:
+                    Password: example-password-not-real
+                  HostKeyFingerprint: SHA256:EXAMPLEnotARealHostKeyFingerprint0000000000
+              sftpKey:
+                summary: An SFTP server, with a private key
+                value:
+                  Name: Acme Partner SFTP
+                  Type: sftp
+                  Config:
+                    Host: sftp.example.com
+                    Username: sftptogo
+                    AuthMethod: private-key
+                  Credentials:
+                    PrivateKey: example-private-key-not-real
+                  HostKeyFingerprint: SHA256:EXAMPLEnotARealHostKeyFingerprint0000000000
+              ftps:
+                summary: An FTPS server
+                value:
+                  Name: Acme Partner FTPS
+                  Type: ftps
+                  Config:
+                    Host: ftps.example.com
+                    Username: sftptogo
+                    TlsMode: explicit
+                  Credentials:
+                    Password: example-password-not-real
+              s3:
+                summary: An Amazon S3 bucket, with an access key
+                value:
+                  Name: Acme reports bucket
+                  Type: s3
+                  Config:
+                    Bucket: acme-reports
+                    Region: eu-west-1
+                  Credentials:
+                    AccessKeyId: example-access-key-id-not-real
+                    SecretAccessKey: example-secret-access-key-not-real
+              s3Role:
+                summary: An Amazon S3 bucket, through a role
+                value:
+                  Name: Acme reports bucket
+                  Type: s3
+                  Config:
+                    Bucket: acme-reports
+                    Region: eu-west-1
+                    AuthMethod: role
+                    RoleArn: arn:aws:iam::123456789012:role/SftpToGoConnectionAcme
+              s3Compatible:
+                summary: A bucket at an S3-compatible provider
+                value:
+                  Name: Acme archive
+                  Type: s3
+                  Config:
+                    Bucket: acme-archive
+                    Endpoint: https://s3.storage.example.com
+                  Credentials:
+                    AccessKeyId: example-access-key-id-not-real
+                    SecretAccessKey: example-secret-access-key-not-real
+              webdav:
+                summary: A Nextcloud server
+                value:
+                  Name: Acme Nextcloud
+                  Type: webdav
+                  Config:
+                    Url: https://cloud.example.com/remote.php/dav/files/acme
+                    Vendor: nextcloud
+                    Username: acme
+                  Credentials:
+                    Password: example-app-password-not-real
+      responses:
+        '201':
+          description: Returns the new connection, without its credentials.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Connection'
+              examples:
+                default:
+                  summary: A new SFTP connection
+                  value:
+                    Id: 5c8e1a3f-7b2d-4f6a-9e0c-3d5b7f9a1c24
+                    OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+                    Name: Acme Partner SFTP
+                    Type: sftp
+                    Config:
+                      Host: sftp.example.com
+                      Port: 22
+                      Username: sftptogo
+                      RootPath: /incoming
+                      AuthMethod: password
+                    HasPassword: true
+                    HasPrivateKey: false
+                    HasPassphrase: false
+                    HostKeyFingerprint: SHA256:EXAMPLEnotARealHostKeyFingerprint0000000000
+                    State: enabled
+                    CreatedAt: 1786701900000
+                    UpdatedAt: 1786701900000
+        '400':
+          $ref: '#/components/responses/ConnectionBadRequest'
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '403':
+          description: |
+            Your plan doesn't include connections, your plan's limit on them is reached, or your organization is still being set up. The `message` says which. Upgrade, delete a connection, or retry in a few minutes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                plan:
+                  summary: The plan doesn't include connections
+                  value:
+                    id: forbidden
+                    message: Connections are not available on your plan.
+                limit:
+                  summary: The plan's limit on connections is reached
+                  value:
+                    id: forbidden
+                    message: You have reached the maximum number of connections (2).
+                notReady:
+                  summary: The organization is still being set up
+                  value:
+                    id: forbidden
+                    message: Organization is not in active state. Please try again in a few minutes.
+        '500':
+          description: |
+            Something failed on our side. List your connections before you retry: it may have been created. If the error persists, contact support with the time of the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: internal_server_error
+                    message: Unable to create connection.
+  /organizations/{organizationId}/connections/aws-trust:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    get:
+      operationId: GetConnectionAwsTrust
+      summary: Retrieve AWS role details
+      tags:
+        - Connections
+      description: |
+        Returns what you need to create a role in your AWS account for an Amazon S3 connection.
+
+        In AWS, create a role with the trust policy and the permissions policy returned here, and a name
+        that starts with `SftpToGoConnection`. Then create the connection with `AuthMethod: role` and the
+        role's ARN. Nothing secret is stored, and you can end the access from your AWS account at any time.
+        If the bucket is encrypted with your own KMS key, the key's policy must allow the role too. See
+        [Amazon S3 with IAM role](https://sftptogo.com/docs/automation/connections#amazon-s3-with-iam-role).
+
+        The external ID is the same for all of your organization's connections.
+      x-plan:
+        feature: remote-connections
+      parameters:
+        - $ref: '#/components/parameters/ConnectionBucket'
+      responses:
+        '200':
+          description: Returns the account, the external ID and both policies. Take them from the response, not from this example.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectionAwsTrust'
+              examples:
+                default:
+                  summary: For a bucket named acme-reports
+                  value:
+                    AccountId: '111122223333'
+                    ExternalId: 2f4a6c8e-1b3d-4f5a-8c7e-9d0b2f4a6c8e
+                    TrustPolicy:
+                      Version: '2012-10-17'
+                      Statement:
+                        - Effect: Allow
+                          Principal:
+                            AWS: arn:aws:iam::111122223333:root
+                          Action: sts:AssumeRole
+                          Condition:
+                            StringEquals:
+                              sts:ExternalId: 2f4a6c8e-1b3d-4f5a-8c7e-9d0b2f4a6c8e
+                    PermissionsPolicy:
+                      Version: '2012-10-17'
+                      Statement:
+                        - Effect: Allow
+                          Action:
+                            - s3:ListBucket
+                            - s3:GetBucketLocation
+                            - s3:ListBucketMultipartUploads
+                          Resource: arn:aws:s3:::acme-reports
+                        - Effect: Allow
+                          Action:
+                            - s3:GetObject
+                            - s3:PutObject
+                            - s3:DeleteObject
+                            - s3:AbortMultipartUpload
+                            - s3:ListMultipartUploadParts
+                          Resource: arn:aws:s3:::acme-reports/*
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '403':
+          $ref: '#/components/responses/ConnectionsNotAvailable'
+        '500':
+          description: |
+            Something failed on our side. Retrying is safe: the external ID stays the same. If the error persists, contact support with the time of the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: internal_server_error
+                    message: Unable to resolve trust details.
+  /organizations/{organizationId}/connections/keys:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    post:
+      operationId: GenerateConnectionKey
+      summary: Generate an SSH key pair
+      tags:
+        - Connections
+      description: |
+        Generates an SSH key pair for an SFTP connection, so you don't have to make one yourself.
+
+        Nothing is stored. Add the public key to the account on the SFTP server, then send the private key
+        in `Credentials` when you test and save the connection. An `rsa` key can take a few seconds.
+      x-plan:
+        feature: remote-connections
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateConnectionKeyRequest'
+            examples:
+              default:
+                summary: An Ed25519 key
+                value:
+                  Type: ed25519
+      responses:
+        '200':
+          description: Returns the key pair. Treat the response as a secret; the private key isn't returned again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectionKeyPair'
+              examples:
+                default:
+                  summary: An Ed25519 key pair
+                  value:
+                    KeyType: ed25519
+                    PrivateKey: example-private-key-not-real
+                    PublicKey: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEXAMPLEnotARealPublicKey000000000000000000
+                    KeyFingerprint: SHA256:EXAMPLEnotARealPublicKeyFingerprint00000000
+        '400':
+          description: |
+            `Type` isn't a kind of key that can be generated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: invalid_request_body
+                    message: 'Type must be one of: ed25519, rsa.'
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '403':
+          $ref: '#/components/responses/ConnectionsNotAvailable'
+        '500':
+          description: |
+            The key couldn't be generated. Nothing was stored, so retrying is safe. The `id` here is `error`, unlike other operations' `500`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: error
+                    message: The key could not be generated. Please try again.
+  /organizations/{organizationId}/connections/test:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    post:
+      operationId: TestConnection
+      summary: Test a connection
+      tags:
+        - Connections
+      description: |
+        Connects to a remote server or bucket, signs in, and lists the remote path. The details you send aren't saved.
+
+        A test that fails is still a `200`: read `Test.Status`, which is `ok` or `failed`, with the reason in
+        `Test.Code`. Other statuses mean that the test didn't run. The names of the files found aren't
+        returned.
+
+        - To test details before you save them, send the same body as for creating a connection, without
+        `Name`.
+        - To test a saved connection, send its `ConnectionId`, and any change you want to try, such as
+        another remote path. A disabled connection can be tested, and stays disabled. This is the only way
+        to test a Box connection.
+
+        For SFTP, the server's host key is compared with the `HostKeyFingerprint` you send, or else with the
+        pinned one. The result has the key the server presented when the test passes or finds that the key
+        changed. Nothing is pinned until you create or update the connection with it.
+
+        When a saved connection passes and you sent only its `ConnectionId`, `failing` in its `Health` goes
+        back to `healthy`. A Box test that fails with `reconnect-required` marks the connection `failing`,
+        and counts toward the 10 failures in a row that disable a connection.
+
+        A test gives up after about 20 seconds, so allow your request 30. It runs from the
+        [addresses](https://sftptogo.com/docs/automation/automations#allowing-our-ip-addresses) of your
+        storage's region, as automations do.
+      x-plan:
+        feature: remote-connections
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestConnectionRequest'
+            examples:
+              new:
+                summary: Details that aren't saved yet
+                value:
+                  Type: sftp
+                  Config:
+                    Host: sftp.example.com
+                    Username: sftptogo
+                    RootPath: /incoming
+                  Credentials:
+                    Password: example-password-not-real
+              saved:
+                summary: A saved connection, as it is
+                value:
+                  ConnectionId: 5c8e1a3f-7b2d-4f6a-9e0c-3d5b7f9a1c24
+              changed:
+                summary: A saved connection, with another remote path
+                value:
+                  ConnectionId: 5c8e1a3f-7b2d-4f6a-9e0c-3d5b7f9a1c24
+                  Config:
+                    RootPath: /outgoing
+      responses:
+        '200':
+          description: Returns what was tested and the result, whether the test passed or failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectionTest'
+              examples:
+                passed:
+                  summary: The test passed
+                  value:
+                    Id: null
+                    Type: sftp
+                    Config:
+                      Host: sftp.example.com
+                      Username: sftptogo
+                      RootPath: /incoming
+                      AuthMethod: password
+                    Test:
+                      Status: ok
+                      HostKeyFingerprint: SHA256:EXAMPLEnotARealHostKeyFingerprint0000000000
+                failed:
+                  summary: The credentials were rejected
+                  value:
+                    Id: 5c8e1a3f-7b2d-4f6a-9e0c-3d5b7f9a1c24
+                    Type: sftp
+                    Config:
+                      Host: sftp.example.com
+                      Username: sftptogo
+                      AuthMethod: password
+                    Test:
+                      Status: failed
+                      Code: authentication-failed
+                      Error: The server rejected the username or credentials.
+                hostKeyChanged:
+                  summary: The server presents another host key
+                  value:
+                    Id: 5c8e1a3f-7b2d-4f6a-9e0c-3d5b7f9a1c24
+                    Type: sftp
+                    Config:
+                      Host: sftp.example.com
+                      Username: sftptogo
+                      AuthMethod: password
+                    Test:
+                      Status: failed
+                      Code: host-key-changed
+                      Error: The server's host key has changed since this connection was last tested.
+                      HostKeyFingerprint: SHA256:EXAMPLEnotARealHostKeyFingerprint0000000000
+                      HostKeyChanged: true
+        '400':
+          $ref: '#/components/responses/ConnectionBadRequest'
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '403':
+          $ref: '#/components/responses/ConnectionsNotAvailable'
+        '404':
+          $ref: '#/components/responses/ConnectionNotFound'
+        '500':
+          description: |
+            Something failed on our side, so there is no result. Retrying is safe. If the error persists, contact support with the time of the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: internal_server_error
+                    message: Unable to test connection.
+  /organizations/{organizationId}/connections/{connectionId}:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - $ref: '#/components/parameters/ConnectionId'
+    get:
+      operationId: GetConnection
+      summary: Retrieve a connection
+      tags:
+        - Connections
+      description: |
+        Returns one connection, without its credentials.
+      responses:
+        '200':
+          description: Returns the connection.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Connection'
+              examples:
+                default:
+                  $ref: '#/components/examples/Connection'
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '404':
+          $ref: '#/components/responses/ConnectionNotFound'
+        '500':
+          $ref: '#/components/responses/ReadInternalServerError'
+    patch:
+      operationId: UpdateConnection
+      summary: Update a connection
+      tags:
+        - Connections
+      description: |
+        Renames a connection, changes its details or credentials, pins a host key, or takes it out of service.
+
+        Automations that use the connection follow the change from their next run. `Config` is merged into
+        the stored details, and the result is checked as on creation; nothing connects to the remote, so
+        test a change before you save it.
+
+        Switching the sign-in method needs the new method's credentials in the same request, and deletes
+        the old one's:
+
+        - For SFTP, sending a `PrivateKey` or a `Password` without `AuthMethod` switches to that method.
+        - For S3, send `AuthMethod: access-key` with both halves of an access key, or `AuthMethod: role` with
+        a `RoleArn`. A connection that has an `Endpoint` also needs `Endpoint: null` to switch to a role.
+
+        Sending `HostKeyFingerprint` pins that key and, unless you also send `State`, enables the
+        connection. Do this after a test reports a changed host key, once you have checked with whoever
+        runs the server that the key really changed. A pinned key can be replaced, but not removed.
+
+        On a Box connection you can change only `Name` and `State`. Reconnecting it, or moving it to another
+        Box account, is done in the [dashboard](https://sftptogo.com/docs/automation/connections#reconnecting-to-box).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateConnectionRequest'
+            examples:
+              rename:
+                summary: Rename a connection
+                value:
+                  Name: Acme Partner SFTP (2027)
+              password:
+                summary: Replace a password
+                value:
+                  Credentials:
+                    Password: example-new-password-not-real
+              clear:
+                summary: Remove the remote path
+                value:
+                  Config:
+                    RootPath: null
+              hostKey:
+                summary: Pin a host key you have verified
+                value:
+                  HostKeyFingerprint: SHA256:EXAMPLEnotARealHostKeyFingerprint0000000000
+              disable:
+                summary: Take a connection out of service
+                value:
+                  State: disabled
+      responses:
+        '200':
+          description: Returns the connection as it is now, without its credentials.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Connection'
+              examples:
+                default:
+                  $ref: '#/components/examples/Connection'
+        '400':
+          $ref: '#/components/responses/ConnectionBadRequest'
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '404':
+          $ref: '#/components/responses/ConnectionNotFound'
+        '500':
+          description: |
+            Something failed on our side. Part of the change may have been made, and retrieving the connection doesn't show whether new credentials were stored. Send the same update again. If the error persists, contact support with the time of the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: internal_server_error
+                    message: Unable to update connection.
+    delete:
+      operationId: DeleteConnection
+      summary: Delete a connection
+      tags:
+        - Connections
+      description: |
+        Deletes a connection and its stored credentials. This can't be undone.
+
+        Automations that use the connection aren't changed and you aren't warned about them, but their
+        actions that use it fail from the next run until you point them at another connection. Deleting a
+        Box connection also asks Box to end SFTP To Go's access to the account. A `200` doesn't confirm that
+        Box did.
+      responses:
+        '200':
+          description: Returns the deleted connection as it was.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Connection'
+              examples:
+                default:
+                  $ref: '#/components/examples/Connection'
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '404':
+          $ref: '#/components/responses/ConnectionNotFound'
+        '500':
+          description: |
+            Something failed on our side. Retrieve the connection before you retry: it may have been deleted. Retrying is safe either way. If the error persists, contact support with the time of the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: internal_server_error
+                    message: Unable to delete connection.
   /organizations/{organizationId}/pgp-keys:
     parameters:
       - $ref: '#/components/parameters/OrganizationId'
@@ -5353,6 +6039,27 @@ components:
       examples:
         default:
           value: 9b3d5f7a-2c4e-4a6b-8d0f-1e3a5c7b9d24
+    ConnectionBucket:
+      name: bucket
+      in: query
+      required: false
+      description: The bucket the role is for, to fill in the permissions policy. Without it, the policy has `your-bucket-name` for you to replace.
+      schema:
+        type: string
+      examples:
+        default:
+          value: acme-reports
+    ConnectionId:
+      name: connectionId
+      in: path
+      required: true
+      description: The connection's `Id`, as returned when it was created or listed.
+      schema:
+        type: string
+        format: uuid
+      examples:
+        default:
+          value: 5c8e1a3f-7b2d-4f6a-9e0c-3d5b7f9a1c24
     PgpKeyId:
       name: pgpKeyId
       in: path
@@ -5462,6 +6169,7 @@ components:
             - unprocessable_entity
             - too_many_requests
             - internal_server_error
+            - error
           x-enumDescriptions:
             invalid_request_body: The request body failed validation. The `message` says why, and for some operations `errors` lists the rejected fields. Returned with `400`.
             bad_request: The request can't be carried out as sent, for example a webhook that can't be migrated. The `message` says why. Returned with `400`.
@@ -5477,6 +6185,7 @@ components:
             unprocessable_entity: The request conflicts with the current state, for example a login name that's taken. Returned with `422`.
             too_many_requests: The same action was requested too recently. Wait before retrying. Returned with `429`.
             internal_server_error: Something failed on our side. Returned with `500`.
+            error: An SSH key pair for a connection couldn't be generated. Returned with `500`.
           examples:
             - not_found
         message:
@@ -8907,6 +9616,877 @@ components:
         SourceExecutionId:
           type: string
           description: For a rerun, the `Id` of the run it replays.
+    ConnectionName:
+      type: string
+      minLength: 1
+      maxLength: 255
+      description: A label to recognize the connection by, such as the partner or system it reaches. Spaces at either end are removed. Names don't have to be unique.
+      examples:
+        - Acme Partner SFTP
+    ConnectionType:
+      type: string
+      description: |
+        What the connection reaches: an `sftp`, `ftps` or `webdav` server, an `s3` bucket (Amazon S3 or an S3-compatible provider), or a `box` account. It never changes.
+      enum:
+        - sftp
+        - ftps
+        - s3
+        - webdav
+        - box
+    ConnectionHost:
+      type: string
+      maxLength: 255
+      description: The server's host name or IP address, without a scheme, port or path. It must be a public address.
+      examples:
+        - sftp.example.com
+    ConnectionRootPath:
+      description: |
+        The remote path: the folder on the remote that the connection is limited to. Everything an automation does through the connection stays under it. Can't contain `..`. For WebDAV, it's relative to `Url`. Leave it out for no further limit: everything the account, the bucket or the WebDAV `Url` gives access to. On an update, `null` clears it.
+      anyOf:
+        - type: string
+          maxLength: 1024
+        - type: 'null'
+      examples:
+        - /incoming
+    ConnectionSftpConfigFields:
+      type: object
+      title: SFTP
+      description: How to reach an SFTP server.
+      properties:
+        Host:
+          $ref: '#/components/schemas/ConnectionHost'
+        Port:
+          description: The server's port. `22` is used when it's absent or `null`. Send a number; a port that was saved as a string is returned as one.
+          anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 65535
+            - type: string
+              pattern: ^\d+$
+            - type: 'null'
+          examples:
+            - 22
+        Username:
+          type: string
+          description: The account to sign in as on the SFTP server.
+          examples:
+            - sftptogo
+        RootPath:
+          $ref: '#/components/schemas/ConnectionRootPath'
+        AuthMethod:
+          type: string
+          description: |
+            How to sign in: `password`, or `private-key` for an SSH key. Always returned. When you leave it out, it follows the credentials you send: a `PrivateKey` means `private-key`, otherwise a `Password` means `password`. With neither, an update keeps the stored method.
+          enum:
+            - password
+            - private-key
+    ConnectionSftpConfig:
+      title: SFTP
+      description: Where an SFTP connection goes, and how it signs in.
+      allOf:
+        - $ref: '#/components/schemas/ConnectionSftpConfigFields'
+        - type: object
+          required:
+            - Host
+            - Username
+    ConnectionFtpsConfigFields:
+      type: object
+      title: FTPS
+      description: How to reach an FTPS server. Plain FTP, without TLS, isn't supported.
+      properties:
+        Host:
+          $ref: '#/components/schemas/ConnectionHost'
+        Port:
+          description: The server's port. When it's absent or `null`, `21` is used, or `990` with implicit TLS. Send a number; a port that was saved as a string is returned as one.
+          anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 65535
+            - type: string
+              pattern: ^\d+$
+            - type: 'null'
+          examples:
+            - 21
+        Username:
+          type: string
+          description: The account to sign in as on the FTPS server.
+          examples:
+            - sftptogo
+        RootPath:
+          $ref: '#/components/schemas/ConnectionRootPath'
+        TlsMode:
+          description: |
+            `explicit`, used when this is absent or `null`, upgrades the connection to TLS after connecting; `implicit` uses TLS from the first byte. The server's certificate is always verified, so a self-signed or expired one can't be used.
+          anyOf:
+            - type: string
+              enum:
+                - explicit
+                - implicit
+            - type: 'null'
+          examples:
+            - explicit
+    ConnectionFtpsConfig:
+      title: FTPS
+      description: Where an FTPS connection goes, and how it signs in.
+      allOf:
+        - $ref: '#/components/schemas/ConnectionFtpsConfigFields'
+        - type: object
+          required:
+            - Host
+            - Username
+    ConnectionS3KeyConfigFields:
+      type: object
+      title: S3 with an access key
+      description: How to reach an Amazon S3 bucket, or a bucket at an S3-compatible provider, with an access key.
+      properties:
+        Bucket:
+          type: string
+          maxLength: 255
+          description: The bucket's name.
+          examples:
+            - acme-reports
+        Region:
+          description: |
+            The bucket's region, such as `eu-west-1`, or whatever your S3-compatible provider specifies. For Amazon S3, test the connection without it and save the `Test.Region` that comes back: when no region is saved, automations use `us-east-1`.
+          anyOf:
+            - type: string
+              pattern: ^[a-z0-9-]{1,32}$
+            - type: 'null'
+          examples:
+            - eu-west-1
+        Endpoint:
+          description: |
+            For an S3-compatible provider, its service URL: a public `https://` address, with the port if it isn't 443. Leave it out for Amazon S3; on an update, `null` clears it.
+          anyOf:
+            - type: string
+              format: uri
+            - type: 'null'
+          examples:
+            - https://s3.storage.example.com
+        RootPath:
+          $ref: '#/components/schemas/ConnectionRootPath'
+        AuthMethod:
+          type: string
+          description: Always `access-key`, and always returned. The default on a new connection, so you only send it to switch a saved connection from a role.
+          enum:
+            - access-key
+    ConnectionS3KeyConfig:
+      title: S3 with an access key
+      description: Which bucket the connection reaches, and where.
+      allOf:
+        - $ref: '#/components/schemas/ConnectionS3KeyConfigFields'
+        - type: object
+          required:
+            - Bucket
+    Bucket:
+      type: string
+      maxLength: 255
+      description: The bucket's name.
+      examples:
+        - acme-reports
+    Region:
+      description: |
+        The bucket's region, such as `eu-west-1`, or whatever your S3-compatible provider specifies. For Amazon S3, test the connection without it and save the `Test.Region` that comes back: when no region is saved, automations use `us-east-1`.
+      anyOf:
+        - type: string
+          pattern: ^[a-z0-9-]{1,32}$
+        - type: 'null'
+      examples:
+        - eu-west-1
+    ConnectionS3RoleConfigFields:
+      type: object
+      title: Amazon S3 with an IAM role
+      description: How to reach an Amazon S3 bucket through a role in your AWS account. Other S3-compatible providers don't support roles.
+      properties:
+        Bucket:
+          $ref: '#/components/schemas/Bucket'
+        Region:
+          $ref: '#/components/schemas/Region'
+        Endpoint:
+          type: 'null'
+          description: Send `null` when you switch a connection that has an `Endpoint` to a role; a role can't be used with one.
+        RootPath:
+          $ref: '#/components/schemas/ConnectionRootPath'
+        AuthMethod:
+          type: string
+          description: Always `role`.
+          enum:
+            - role
+        RoleArn:
+          type: string
+          pattern: ^arn:aws:iam::\d{12}:role/SftpToGoConnection[\w+=,.@-]*$
+          maxLength: 95
+          description: |
+            The ARN of the role you created for the connection. Its name must start with `SftpToGoConnection`, and it can't have a path. Retrieving the AWS role details gives you the policies it needs.
+          examples:
+            - arn:aws:iam::123456789012:role/SftpToGoConnectionAcme
+    ConnectionS3RoleConfig:
+      title: Amazon S3 with an IAM role
+      description: Which bucket the connection reaches, and the role it uses.
+      allOf:
+        - $ref: '#/components/schemas/ConnectionS3RoleConfigFields'
+        - type: object
+          required:
+            - Bucket
+            - AuthMethod
+            - RoleArn
+    ConnectionWebdavConfigFields:
+      type: object
+      title: WebDAV
+      description: How to reach a WebDAV server.
+      properties:
+        Url:
+          type: string
+          format: uri
+          maxLength: 2048
+          description: The WebDAV address, a public `https://` URL without a username or password in it.
+          examples:
+            - https://cloud.example.com/remote.php/dav/files/acme
+        Vendor:
+          description: The kind of server, so transfers suit it. Use `other` for any server that isn't Nextcloud or ownCloud.
+          anyOf:
+            - type: string
+              enum:
+                - nextcloud
+                - owncloud
+                - other
+            - type: 'null'
+          examples:
+            - nextcloud
+        Username:
+          type: string
+          description: The account to sign in as on the WebDAV server.
+          examples:
+            - acme
+        RootPath:
+          $ref: '#/components/schemas/ConnectionRootPath'
+    ConnectionWebdavConfig:
+      title: WebDAV
+      description: Where a WebDAV connection goes, and how it signs in.
+      allOf:
+        - $ref: '#/components/schemas/ConnectionWebdavConfigFields'
+        - type: object
+          required:
+            - Url
+            - Username
+    ConnectionBoxConfig:
+      type: object
+      title: Box
+      description: |
+        The Box account the connection is authorized for. Read-only: it's set when someone signs in to Box in the dashboard. A Box connection always works from the account's root folder.
+      required:
+        - AccountId
+        - AccountLogin
+        - AccountName
+      properties:
+        AccountId:
+          type: string
+          readOnly: true
+          description: The Box account's ID.
+          examples:
+            - '30000000001'
+        AccountLogin:
+          type: string
+          readOnly: true
+          description: The email address of the Box account.
+          examples:
+            - jane.doe@example.com
+        AccountName:
+          type: string
+          readOnly: true
+          description: The name on the Box account.
+          examples:
+            - Jane Doe
+        RootPath:
+          type: 'null'
+          readOnly: true
+          description: Always `null` or absent.
+    ConnectionConfig:
+      title: ConnectionConfig
+      description: The connection's details, without its credentials. The fields depend on the connection's `Type` and, for `s3`, on `AuthMethod`.
+      anyOf:
+        - $ref: '#/components/schemas/ConnectionSftpConfig'
+        - $ref: '#/components/schemas/ConnectionFtpsConfig'
+        - $ref: '#/components/schemas/ConnectionS3KeyConfig'
+        - $ref: '#/components/schemas/ConnectionS3RoleConfig'
+        - $ref: '#/components/schemas/ConnectionWebdavConfig'
+        - $ref: '#/components/schemas/ConnectionBoxConfig'
+    ConnectionErrorCode:
+      type: string
+      description: |
+        What went wrong:
+
+        - `authentication-failed`: the username, password, key or access key was rejected, or the role couldn't be assumed.
+        - `host-key-changed`: an SFTP server presented another host key than the pinned one.
+        - `unreachable`: the host name couldn't be resolved, or the server couldn't be reached or didn't answer in time.
+        - `tls-verification-failed`: the server's TLS certificate couldn't be verified, or a secure connection couldn't be made.
+        - `not-found`: the bucket or the remote path doesn't exist, the bucket is in another region, or the connection was deleted during the test.
+        - `forbidden`: signed in, but not allowed to list the remote path or write to it.
+        - `blocked-address`: the address isn't a public one.
+        - `reconnect-required`: Box no longer accepts the connection's authorization. Someone has to reconnect it in the dashboard.
+        - `unknown`: anything else. The message that comes with it says what is known.
+      enum:
+        - authentication-failed
+        - host-key-changed
+        - unreachable
+        - tls-verification-failed
+        - not-found
+        - forbidden
+        - blocked-address
+        - reconnect-required
+        - unknown
+    ConnectionHealth:
+      type: object
+      title: ConnectionHealth
+      description: |
+        Whether the connection last worked or failed. Absent until there is something to report. `failing` clears when an automation uses the connection successfully, when a test that sends only its `ConnectionId` passes, or, for `box`, when it's reconnected in the dashboard.
+      required:
+        - Status
+      properties:
+        Status:
+          type: string
+          description: '`healthy`, or `failing` when the connection itself was at fault, such as rejected credentials, rather than one file.'
+          enum:
+            - healthy
+            - failing
+        LastFailureAt:
+          type: integer
+          description: While `failing`, when it last failed, in Unix epoch milliseconds.
+          examples:
+            - 1786788300000
+        LastErrorCode:
+          $ref: '#/components/schemas/ConnectionErrorCode'
+        LastErrorMessage:
+          type: string
+          description: While `failing`, the reason in words.
+          examples:
+            - The remote rejected the credentials.
+    Connection:
+      type: object
+      title: Connection
+      description: |
+        A remote server or storage that your automations copy and move files to and from.
+
+        Credentials are stored encrypted, apart from the rest of the connection, and are never returned. The
+        `Has...` fields say which are stored; a connection has only the ones its `Type` uses.
+      required:
+        - Id
+        - OrganizationId
+        - Name
+        - Type
+        - Config
+        - State
+        - CreatedAt
+        - UpdatedAt
+      properties:
+        Id:
+          type: string
+          format: uuid
+          description: Unique identifier, used in the URL of requests about this connection, as `ConnectionId` when you test it, and as `connectionId` in an action's configuration.
+          examples:
+            - 5c8e1a3f-7b2d-4f6a-9e0c-3d5b7f9a1c24
+        OrganizationId:
+          type: string
+          format: uuid
+          description: The organization the connection belongs to.
+        Name:
+          $ref: '#/components/schemas/ConnectionName'
+        Type:
+          $ref: '#/components/schemas/ConnectionType'
+        Config:
+          $ref: '#/components/schemas/ConnectionConfig'
+        HasPassword:
+          type: boolean
+          description: For `sftp`, `ftps` and `webdav`, whether a password is stored.
+        HasPrivateKey:
+          type: boolean
+          description: For `sftp`, whether a private key is stored.
+        HasPassphrase:
+          type: boolean
+          description: For `sftp`, whether a passphrase is stored for the private key.
+        HasAccessKey:
+          type: boolean
+          description: For `s3`, whether an access key is stored. `false` on a connection that uses a role.
+        HasAuthorization:
+          type: boolean
+          description: For `box`, whether the authorization given in Box is stored.
+        KeyFingerprint:
+          description: For `sftp` with a private key, the key's fingerprint, as `ssh-keygen -l` prints it. Otherwise absent or `null`.
+          anyOf:
+            - type: string
+            - type: 'null'
+          examples:
+            - SHA256:EXAMPLEnotARealPublicKeyFingerprint00000000
+        PublicKey:
+          description: For `sftp` with a private key, the matching public key, to add to the server's authorized keys. Otherwise absent or `null`.
+          anyOf:
+            - type: string
+            - type: 'null'
+          examples:
+            - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEXAMPLEnotARealPublicKey000000000000000000
+        HostKeyFingerprint:
+          type: string
+          description: |
+            For `sftp`, the pinned fingerprint of the server's host key. While it's absent, automation actions that use the connection fail.
+          examples:
+            - SHA256:EXAMPLEnotARealHostKeyFingerprint0000000000
+        State:
+          type: string
+          description: |
+            `enabled`, or `disabled` when actions that use the connection fail without trying it. A connection is disabled for you when the check an automation makes before each transfer finds a changed host key, or after 10 failures in a row that were the connection's fault. Failures in automation runs count, including a changed host key found after that check. For `box`, so does each test, and each daily renewal, that fails with `reconnect-required`.
+          enum:
+            - enabled
+            - disabled
+        Health:
+          $ref: '#/components/schemas/ConnectionHealth'
+        ConsecutiveFailuresCount:
+          type: integer
+          minimum: 0
+          description: How many times in a row the connection has failed. Back to `0` when `Health` goes back to `healthy`, when you enable the connection, and when you pin a host key. Absent until one of these happens, or a first failure.
+        LastUsedAt:
+          type: integer
+          description: When an automation last used the connection successfully, in Unix epoch milliseconds. Absent until then.
+          examples:
+            - 1786788300000
+        LastUsedBy:
+          type: object
+          title: ConnectionLastUsedBy
+          description: What last used the connection successfully. Absent until then.
+          required:
+            - Id
+            - Type
+          properties:
+            Id:
+              type: string
+              description: The `Id` of the automation that used the connection.
+            Type:
+              type: string
+              description: Always `Automation`, the only thing that uses connections.
+              enum:
+                - Automation
+        TokenRefreshedAt:
+          type: integer
+          description: For `box`, when the authorization was last renewed, in Unix epoch milliseconds. This happens by itself.
+          examples:
+            - 1786701900000
+        CreatedAt:
+          type: integer
+          description: When the connection was created, in Unix epoch milliseconds.
+          examples:
+            - 1786701900000
+        UpdatedAt:
+          type: integer
+          description: When the connection was last changed, in Unix epoch milliseconds. Using or testing it doesn't change this.
+          examples:
+            - 1786701900000
+    ConnectionNamed:
+      type: object
+      required:
+        - Name
+      properties:
+        Name:
+          $ref: '#/components/schemas/ConnectionName'
+    ConnectionSftpCredentials:
+      type: object
+      title: SFTP
+      writeOnly: true
+      description: |
+        Send `Password` for password sign-in, or `PrivateKey` for key sign-in, with its `Passphrase` if it has one. A new connection needs one or the other. Only what the connection's `AuthMethod` uses is stored. Never returned: `HasPassword`, `HasPrivateKey` and `HasPassphrase` say what is stored.
+      properties:
+        Password:
+          type: string
+          writeOnly: true
+          description: The SFTP account's password.
+        PrivateKey:
+          type: string
+          writeOnly: true
+          description: |
+            An SSH private key with its line breaks, in OpenSSH format (what `ssh-keygen` produces) or PEM format. RSA, ECDSA and Ed25519 keys are accepted. PuTTY, SSH2 and PKCS#8 keys have to be converted to OpenSSH format first. The matching public key goes on the server.
+        Passphrase:
+          type: string
+          writeOnly: true
+          description: The passphrase that unlocks `PrivateKey`. Send the two together. On an update of a connection that uses a key, a passphrase sent alone is stored without being checked against the stored key.
+    ConnectionHostKeyFingerprint:
+      type: string
+      pattern: ^SHA256:[A-Za-z0-9+/]{43}$
+      description: |
+        For SFTP only, the fingerprint of the server's host key to pin, as a test returns it in `Test.HostKeyFingerprint` and as `ssh-keygen -l` prints it. The connection then talks only to a server presenting that key.
+      examples:
+        - SHA256:EXAMPLEnotARealHostKeyFingerprint0000000000
+    ConnectionSftpSetup:
+      type: object
+      title: SFTP
+      description: An SFTP server.
+      required:
+        - Type
+        - Config
+        - Credentials
+      properties:
+        Type:
+          type: string
+          description: Always `sftp` for this kind of connection.
+          enum:
+            - sftp
+        Config:
+          $ref: '#/components/schemas/ConnectionSftpConfig'
+        Credentials:
+          $ref: '#/components/schemas/ConnectionSftpCredentials'
+        HostKeyFingerprint:
+          $ref: '#/components/schemas/ConnectionHostKeyFingerprint'
+    ConnectionFtpsCredentials:
+      type: object
+      title: FTPS
+      writeOnly: true
+      description: The FTPS account's credentials. Never returned; `HasPassword` says whether they're stored.
+      required:
+        - Password
+      properties:
+        Password:
+          type: string
+          writeOnly: true
+          description: The FTPS account's password.
+    ConnectionFtpsSetup:
+      type: object
+      title: FTPS
+      description: An FTPS server.
+      required:
+        - Type
+        - Config
+        - Credentials
+      properties:
+        Type:
+          type: string
+          description: Always `ftps` for this kind of connection.
+          enum:
+            - ftps
+        Config:
+          $ref: '#/components/schemas/ConnectionFtpsConfig'
+        Credentials:
+          $ref: '#/components/schemas/ConnectionFtpsCredentials'
+    ConnectionS3Credentials:
+      type: object
+      title: S3 with an access key
+      writeOnly: true
+      description: |
+        An access key allowed to list, read, write and delete in the bucket. Send both halves together, also when you replace the key. Neither half is returned; `HasAccessKey` says whether a key is stored.
+      required:
+        - AccessKeyId
+        - SecretAccessKey
+      properties:
+        AccessKeyId:
+          type: string
+          writeOnly: true
+          description: The access key's ID.
+        SecretAccessKey:
+          type: string
+          writeOnly: true
+          description: The access key's secret.
+    ConnectionS3KeySetup:
+      type: object
+      title: S3 with an access key
+      description: An Amazon S3 bucket, or a bucket at an S3-compatible provider, reached with an access key.
+      required:
+        - Type
+        - Config
+        - Credentials
+      properties:
+        Type:
+          type: string
+          description: Always `s3` for this kind of connection.
+          enum:
+            - s3
+        Config:
+          $ref: '#/components/schemas/ConnectionS3KeyConfig'
+        Credentials:
+          $ref: '#/components/schemas/ConnectionS3Credentials'
+    ConnectionS3RoleSetup:
+      type: object
+      title: Amazon S3 with an IAM role
+      description: An Amazon S3 bucket reached through a role in your AWS account. No credentials are stored, and a request that sends an access key is refused.
+      required:
+        - Type
+        - Config
+      properties:
+        Type:
+          type: string
+          description: Always `s3` for this kind of connection.
+          enum:
+            - s3
+        Config:
+          $ref: '#/components/schemas/ConnectionS3RoleConfig'
+    ConnectionWebdavCredentials:
+      type: object
+      title: WebDAV
+      writeOnly: true
+      description: The WebDAV account's credentials. Never returned; `HasPassword` says whether they're stored.
+      required:
+        - Password
+      properties:
+        Password:
+          type: string
+          writeOnly: true
+          description: The account's password. A Nextcloud or ownCloud account with two-factor authentication needs an app password.
+    ConnectionWebdavSetup:
+      type: object
+      title: WebDAV
+      description: A WebDAV server, such as Nextcloud or ownCloud.
+      required:
+        - Type
+        - Config
+        - Credentials
+      properties:
+        Type:
+          type: string
+          description: Always `webdav` for this kind of connection.
+          enum:
+            - webdav
+        Config:
+          $ref: '#/components/schemas/ConnectionWebdavConfig'
+        Credentials:
+          $ref: '#/components/schemas/ConnectionWebdavCredentials'
+    CreateConnectionRequest:
+      title: CreateConnectionRequest
+      description: A new connection. Choose the kind of server or storage; `Config` and `Credentials` depend on it. Box connections are created in the dashboard.
+      oneOf:
+        - title: SFTP
+          allOf:
+            - $ref: '#/components/schemas/ConnectionNamed'
+            - $ref: '#/components/schemas/ConnectionSftpSetup'
+        - title: FTPS
+          allOf:
+            - $ref: '#/components/schemas/ConnectionNamed'
+            - $ref: '#/components/schemas/ConnectionFtpsSetup'
+        - title: S3 with an access key
+          allOf:
+            - $ref: '#/components/schemas/ConnectionNamed'
+            - $ref: '#/components/schemas/ConnectionS3KeySetup'
+        - title: Amazon S3 with an IAM role
+          allOf:
+            - $ref: '#/components/schemas/ConnectionNamed'
+            - $ref: '#/components/schemas/ConnectionS3RoleSetup'
+        - title: WebDAV
+          allOf:
+            - $ref: '#/components/schemas/ConnectionNamed'
+            - $ref: '#/components/schemas/ConnectionWebdavSetup'
+    ConnectionPolicy:
+      type: object
+      title: ConnectionPolicy
+      description: An AWS policy document, ready to paste as JSON.
+      required:
+        - Version
+        - Statement
+      properties:
+        Version:
+          type: string
+          description: The policy language version.
+        Statement:
+          type: array
+          description: The policy's statements.
+          items:
+            type: object
+            description: One statement, in the AWS policy language.
+            additionalProperties: true
+    ConnectionAwsTrust:
+      type: object
+      title: ConnectionAwsTrust
+      description: What you need to create a role in your AWS account for an Amazon S3 connection.
+      required:
+        - AccountId
+        - ExternalId
+        - TrustPolicy
+        - PermissionsPolicy
+      properties:
+        AccountId:
+          type: string
+          description: The AWS account your role must trust, which is SFTP To Go's.
+          examples:
+            - '111122223333'
+        ExternalId:
+          type: string
+          description: The external ID your role must require. It's specific to your organization, is created the first time you ask, and never changes.
+          examples:
+            - 2f4a6c8e-1b3d-4f5a-8c7e-9d0b2f4a6c8e
+        TrustPolicy:
+          description: The role's trust policy, with the account and external ID filled in.
+          $ref: '#/components/schemas/ConnectionPolicy'
+        PermissionsPolicy:
+          description: The role's permissions policy, scoped to `bucket`. It covers listing, reading, writing and deleting objects, and finding the bucket's region.
+          $ref: '#/components/schemas/ConnectionPolicy'
+    GenerateConnectionKeyRequest:
+      type: object
+      title: GenerateConnectionKeyRequest
+      description: The kind of key to generate.
+      properties:
+        Type:
+          type: string
+          description: '`ed25519`, the default, or `rsa` (4096 bits) for a server that doesn''t accept Ed25519 keys.'
+          enum:
+            - ed25519
+            - rsa
+    ConnectionKeyPair:
+      type: object
+      title: ConnectionKeyPair
+      description: A new SSH key pair. Nothing is stored, so this is the only time the private key is returned.
+      required:
+        - KeyType
+        - PrivateKey
+        - PublicKey
+        - KeyFingerprint
+      properties:
+        KeyType:
+          type: string
+          description: The kind of key that was generated.
+          enum:
+            - ed25519
+            - rsa
+        PrivateKey:
+          type: string
+          description: The private key, without a passphrase. Send it as `Credentials.PrivateKey` when you create or update the connection, and treat it as a secret.
+        PublicKey:
+          type: string
+          description: The public key, in one line. Add it to the account's authorized keys on the SFTP server.
+          examples:
+            - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEXAMPLEnotARealPublicKey000000000000000000
+        KeyFingerprint:
+          description: The key's fingerprint. The connection shows the same value as its `KeyFingerprint` once the key is saved. Rarely, it's `null`, which means that the key came out unusable. Generate another one.
+          anyOf:
+            - type: string
+            - type: 'null'
+          examples:
+            - SHA256:EXAMPLEnotARealPublicKeyFingerprint00000000
+    Config:
+      description: |
+        The details to change, with the fields of the connection's type. They're merged into the stored ones: a field you leave out stays, and `null` removes an optional one. On a Box connection there is nothing to change here.
+      anyOf:
+        - $ref: '#/components/schemas/ConnectionSftpConfigFields'
+        - $ref: '#/components/schemas/ConnectionFtpsConfigFields'
+        - $ref: '#/components/schemas/ConnectionS3KeyConfigFields'
+        - $ref: '#/components/schemas/ConnectionS3RoleConfigFields'
+        - $ref: '#/components/schemas/ConnectionWebdavConfigFields'
+    Credentials-2:
+      writeOnly: true
+      description: |
+        New credentials. They're merged into the stored ones: one you leave out, or send empty, keeps its stored value for as long as the sign-in method uses it. So a new private key without a `Passphrase` keeps the old passphrase stored, and `HasPassphrase` stays `true`. Refused on a Box connection.
+      anyOf:
+        - $ref: '#/components/schemas/ConnectionSftpCredentials'
+        - $ref: '#/components/schemas/ConnectionFtpsCredentials'
+        - $ref: '#/components/schemas/ConnectionS3Credentials'
+        - $ref: '#/components/schemas/ConnectionWebdavCredentials'
+    ConnectionSavedTest:
+      type: object
+      title: A saved connection
+      description: A connection you already saved, as it is or with changes you want to try before you save them.
+      required:
+        - ConnectionId
+      properties:
+        ConnectionId:
+          type: string
+          description: The `Id` of the connection to test. Its `Type` is used, whatever you send.
+          examples:
+            - 5c8e1a3f-7b2d-4f6a-9e0c-3d5b7f9a1c24
+        Config:
+          $ref: '#/components/schemas/Config'
+        Credentials:
+          $ref: '#/components/schemas/Credentials-2'
+        HostKeyFingerprint:
+          $ref: '#/components/schemas/ConnectionHostKeyFingerprint'
+    TestConnectionRequest:
+      title: TestConnectionRequest
+      description: What to test. Send `ConnectionId` for a saved connection, or the same body as for creating one, without its `Name`. With a `ConnectionId`, the `Config`, `Credentials` and `HostKeyFingerprint` you send apply to this test only, and a `Type` is ignored.
+      anyOf:
+        - $ref: '#/components/schemas/ConnectionSavedTest'
+        - $ref: '#/components/schemas/ConnectionSftpSetup'
+        - $ref: '#/components/schemas/ConnectionFtpsSetup'
+        - $ref: '#/components/schemas/ConnectionS3KeySetup'
+        - $ref: '#/components/schemas/ConnectionS3RoleSetup'
+        - $ref: '#/components/schemas/ConnectionWebdavSetup'
+    ConnectionTest:
+      type: object
+      title: ConnectionTest
+      description: What was tested, and how it went.
+      required:
+        - Id
+        - Type
+        - Config
+        - Test
+      properties:
+        Id:
+          description: The saved connection that was tested, or `null` when you tested one that isn't saved.
+          anyOf:
+            - type: string
+            - type: 'null'
+        Type:
+          $ref: '#/components/schemas/ConnectionType'
+        Config:
+          $ref: '#/components/schemas/ConnectionConfig'
+        Test:
+          type: object
+          title: ConnectionTestResult
+          description: The result.
+          required:
+            - Status
+          properties:
+            Status:
+              type: string
+              description: '`ok`, or `failed` with the reason in `Code` and `Error`.'
+              enum:
+                - ok
+                - failed
+            Code:
+              $ref: '#/components/schemas/ConnectionErrorCode'
+            Error:
+              type: string
+              description: When the test failed, the reason in words.
+              examples:
+                - The server rejected the username or credentials.
+            HostKeyFingerprint:
+              type: string
+              description: |
+                For `sftp`, the host key the server presented, when a test passes or finds that the key changed. To pin it, send it as `HostKeyFingerprint` when you create or update the connection; the test doesn't save it.
+              examples:
+                - SHA256:EXAMPLEnotARealHostKeyFingerprint0000000000
+            HostKeyChanged:
+              type: boolean
+              description: '`true` with the code `host-key-changed`. Otherwise absent.'
+            Region:
+              type: string
+              description: For an Amazon S3 bucket tested without a `Region`, the region it was found in. Send it as `Config.Region` when you save.
+              examples:
+                - eu-west-1
+    UpdateConnectionRequest:
+      type: object
+      title: UpdateConnectionRequest
+      description: The changes to make. A field you leave out is unchanged. `Type` can't be changed, and is ignored if you send it.
+      properties:
+        Name:
+          $ref: '#/components/schemas/ConnectionName'
+        Config:
+          description: |
+            The details to change, with the fields of the connection's type. They're merged into the stored ones: a field you leave out stays, and `null` removes an optional one. On a Box connection there is nothing to change here.
+          anyOf:
+            - $ref: '#/components/schemas/ConnectionSftpConfigFields'
+            - $ref: '#/components/schemas/ConnectionFtpsConfigFields'
+            - $ref: '#/components/schemas/ConnectionS3KeyConfigFields'
+            - $ref: '#/components/schemas/ConnectionS3RoleConfigFields'
+            - $ref: '#/components/schemas/ConnectionWebdavConfigFields'
+        Credentials:
+          writeOnly: true
+          description: |
+            New credentials. They're merged into the stored ones: one you leave out, or send empty, keeps its stored value for as long as the sign-in method uses it. So a new private key without a `Passphrase` keeps the old passphrase stored, and `HasPassphrase` stays `true`. Refused on a Box connection.
+          anyOf:
+            - $ref: '#/components/schemas/ConnectionSftpCredentials'
+            - $ref: '#/components/schemas/ConnectionFtpsCredentials'
+            - $ref: '#/components/schemas/ConnectionS3Credentials'
+            - $ref: '#/components/schemas/ConnectionWebdavCredentials'
+        HostKeyFingerprint:
+          $ref: '#/components/schemas/ConnectionHostKeyFingerprint'
+        State:
+          type: string
+          description: |
+            `disabled` takes the connection out of service: automation actions that use it fail until it's enabled again. `enabled` puts it back, and starts `ConsecutiveFailuresCount` again from `0`. It doesn't change `Health`.
+          enum:
+            - enabled
+            - disabled
     PgpKey:
       type: object
       title: PgpKey
@@ -10564,6 +12144,33 @@ components:
         CompletedAt: 1786788305000
         CreatedAt: 1786788300000
         UpdatedAt: 1786788305000
+    Connection:
+      summary: An SFTP connection that signs in with a password
+      value:
+        Id: 5c8e1a3f-7b2d-4f6a-9e0c-3d5b7f9a1c24
+        OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+        Name: Acme Partner SFTP
+        Type: sftp
+        Config:
+          Host: sftp.example.com
+          Port: 22
+          Username: sftptogo
+          RootPath: /incoming
+          AuthMethod: password
+        HasPassword: true
+        HasPrivateKey: false
+        HasPassphrase: false
+        HostKeyFingerprint: SHA256:EXAMPLEnotARealHostKeyFingerprint0000000000
+        State: enabled
+        Health:
+          Status: healthy
+        ConsecutiveFailuresCount: 0
+        LastUsedAt: 1786788300000
+        LastUsedBy:
+          Id: 7e2a4c6f-9b1d-4e3a-8c5f-2a4d6b8e0c13
+          Type: Automation
+        CreatedAt: 1786701900000
+        UpdatedAt: 1786701900000
     PgpKey:
       summary: A partner's public key
       value:
@@ -11021,6 +12628,59 @@ components:
               value:
                 id: not_found
                 message: Automation execution not found.
+    ConnectionBadRequest:
+      description: |
+        The connection's details aren't valid. Nothing was changed. The `message` says what is wrong; there is no `errors` list. Fix the request rather than retrying it.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            host:
+              summary: The host isn't a public address
+              value:
+                id: invalid_request_body
+                message: Host must be a publicly reachable address.
+            credentials:
+              summary: The sign-in method needs credentials that weren't sent
+              value:
+                id: invalid_request_body
+                message: A private key is required for SFTP connections using key authentication.
+            box:
+              summary: Credentials sent for a Box connection
+              value:
+                id: invalid_request_body
+                message: Box connections are authorized by signing in to Box; their credentials can't be set directly.
+    ConnectionsNotAvailable:
+      description: |
+        Your plan doesn't include connections, or your organization is still being set up. The `message` says which. Upgrade, or retry in a few minutes.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            plan:
+              summary: The plan doesn't include connections
+              value:
+                id: forbidden
+                message: Connections are not available on your plan.
+            notReady:
+              summary: The organization is still being set up
+              value:
+                id: forbidden
+                message: Organization is not in active state. Please try again in a few minutes.
+    ConnectionNotFound:
+      description: |
+        No such connection, or it belongs to another organization. The two cases look the same, so the existence of another organization's connections can't be probed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            default:
+              value:
+                id: not_found
+                message: Connection not found.
     PgpKeyBadRequest:
       description: |
         The key can't be imported as sent. The `message` says why: a field fails validation, the key can't be read, or a protected private key's passphrase is missing or wrong. Fix the request rather than retrying it.

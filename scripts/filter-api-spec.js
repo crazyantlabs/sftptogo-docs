@@ -280,7 +280,8 @@ if (require.main === module) {
   fs.writeFileSync(output, text);
   const count = (prefix) => removals.filter((r) => r[0] === prefix).length;
   console.log(
-    `Wrote ${path.relative(process.cwd(), output)} without ${UNPUBLISHED_TAGS.join(', ')}: ` +
+    `Wrote ${path.relative(process.cwd(), output)}` +
+    `${UNPUBLISHED_TAGS.length ? ` without ${UNPUBLISHED_TAGS.join(', ')}` : ', every section published'}: ` +
     `${removals.length} blocks removed (${count('paths')} paths or operations, ${count('tags')} tags, ` +
     `${count('components')} components and error ids).`,
   );
