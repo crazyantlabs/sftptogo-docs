@@ -4,6 +4,7 @@ const yaml = require('js-yaml');
 const kebabCase = require('lodash/kebabCase');
 
 const { planText } = require('../../scripts/api-page-markdown');
+const { guideMarkdown } = require('../../scripts/guide-markdown');
 const {
   API_DIR,
   API_ROUTE,
@@ -28,7 +29,8 @@ const {
 // these, and the "Copy page as Markdown" item in the Explore with AI menu
 // copies them. They are built from the same sources as the pages: the bundled
 // spec for the introduction, tag and operation pages, and the hand-written
-// files in api/ for the guides.
+// files in api/ for the guides. Every guide page in docs/ gets a copy too, at
+// its URL plus `.md` (scripts/guide-markdown.js).
 
 const METHODS = ['get', 'put', 'post', 'patch', 'delete', 'head', 'options', 'trace'];
 
@@ -361,6 +363,13 @@ function namesShownOnPage(dir, slug) {
   return names;
 }
 
+// The guide pages: the default docs instance's published docs.
+function guideDocs(plugins) {
+  const docs = plugins.find((plugin) => plugin.name === 'docusaurus-plugin-content-docs' && plugin.options.id === 'default');
+  if (!docs) throw new Error('api-markdown: the guides docs instance is missing.');
+  return docs.content.loadedVersions.flatMap((version) => version.docs);
+}
+
 module.exports = function apiMarkdown(context) {
   const { siteDir, siteConfig } = context;
 
@@ -372,7 +381,7 @@ module.exports = function apiMarkdown(context) {
       return [path.join(__dirname, 'client.js')];
     },
 
-    async postBuild({ outDir }) {
+    async postBuild({ outDir, plugins }) {
       const spec = yaml.load(fs.readFileSync(path.join(siteDir, SPEC_PATH), 'utf8'));
       const resolve = createResolver(spec);
       const publicBase = `${siteConfig.url}${siteConfig.baseUrl}${API_ROUTE}`;
@@ -502,30 +511,53 @@ module.exports = function apiMarkdown(context) {
       }
       for (const [slug, markdown] of pages) fs.writeFileSync(markdownCopyPath(path.join(builtDir, slug)), markdown);
 
+      // Guide pages (the default docs instance) get copies too, built from
+      // their source files.
+      const guides = guideDocs(plugins);
+      const siteRoot = `${siteConfig.url}${siteConfig.baseUrl}`;
+      const builtFile = (permalink) => path.join(outDir, permalink.slice(siteConfig.baseUrl.length));
+      const guideUrls = new Map(guides.map((doc) => [path.join(siteDir, doc.source.replace(/^@site\//, '')), `${siteConfig.url}${doc.permalink}`]));
+      const guidePages = guides.map((doc) => {
+        const file = path.join(siteDir, doc.source.replace(/^@site\//, ''));
+        const markdown = guideMarkdown({
+          source: fs.readFileSync(file, 'utf8'),
+          file,
+          title: doc.title,
+          pageUrl: `${siteConfig.url}${doc.permalink}`,
+          siteRoot,
+          staticDir: path.join(siteDir, 'static'),
+          pageUrlOf: (source) => guideUrls.get(source),
+        });
+        fs.writeFileSync(builtFile(markdownCopyPath(doc.permalink)), markdown);
+        return { htmlFile: path.join(builtFile(doc.permalink), 'index.html'), href: markdownCopyPath(`${siteConfig.url}${doc.permalink}`) };
+      });
+
       // Each page points to its Markdown copy, so an assistant that opens the
       // page can find the clean Markdown:
       //   <link rel="alternate" type="text/markdown" href="https://…/docs/api/<page>.md">
-      for (const slug of pages.keys()) {
-        const htmlFile = path.join(builtDir, slug, 'index.html');
+      const apiPages = [...pages.keys()].map((slug) => ({ htmlFile: path.join(builtDir, slug, 'index.html'), href: link(slug) }));
+      for (const { htmlFile, href } of [...apiPages, ...guidePages]) {
+        if (!fs.existsSync(htmlFile)) throw new Error(`api-markdown: ${htmlFile} wasn't built, so its Markdown copy has no page.`);
         const html = fs.readFileSync(htmlFile, 'utf8');
-        const tag = `<link rel="alternate" type="text/markdown" href="${link(slug)}">`;
+        const tag = `<link rel="alternate" type="text/markdown" href="${href}">`;
         if (!html.includes('</head>')) throw new Error(`api-markdown: ${htmlFile} has no </head> to add the Markdown link to.`);
         fs.writeFileSync(htmlFile, html.replace('</head>', `${tag}</head>`));
       }
 
-      // Every built API page must have exactly one Markdown link, and it must
-      // resolve to a Markdown copy in this build.
-      const siteRoot = `${siteConfig.url}${siteConfig.baseUrl}`;
+      // Every built API page and every guide page must have exactly one
+      // Markdown link, and it must resolve to a Markdown copy in this build.
       const badLinks = [];
-      for (const slug of built) {
-        const html = fs.readFileSync(path.join(builtDir, slug, 'index.html'), 'utf8');
+      const checked = [...built.map((slug) => path.join(builtDir, slug, 'index.html')), ...guidePages.map((page) => page.htmlFile)];
+      for (const htmlFile of checked) {
+        const where = path.relative(outDir, htmlFile);
+        const html = fs.readFileSync(htmlFile, 'utf8');
         const hrefs = [...html.matchAll(/<link rel="alternate" type="text\/markdown" href="([^"]+)">/g)].map((match) => match[1]);
         if (hrefs.length !== 1) {
-          badLinks.push(`${slug}: ${hrefs.length} Markdown links`);
+          badLinks.push(`${where}: ${hrefs.length} Markdown links`);
           continue;
         }
         const target = hrefs[0].startsWith(siteRoot) ? path.join(outDir, hrefs[0].slice(siteRoot.length)) : null;
-        if (!target || !target.endsWith('.md') || !fs.existsSync(target)) badLinks.push(`${slug}: ${hrefs[0]} isn't a Markdown copy in this build`);
+        if (!target || !target.endsWith('.md') || !fs.existsSync(target)) badLinks.push(`${where}: ${hrefs[0]} isn't a Markdown copy in this build`);
       }
       if (badLinks.length) {
         throw new Error(`api-markdown: pages whose Markdown link is missing or broken: ${badLinks.join('; ')}.`);
