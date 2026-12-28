@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: SFTP To Go Management API
-  version: '2026-12-14'
+  version: '2026-12-27'
   summary: Manage your SFTP To Go organization's configuration.
   description: |-
     The SFTP To Go Management API lets you script what you would otherwise do in the dashboard. Each resource it covers has its own section in this reference.
@@ -23,7 +23,7 @@ info:
     * Request and response bodies are JSON. Successful responses return the object itself, with no wrapper envelope.
     * Timestamps are Unix epoch milliseconds unless a field says otherwise.
     * List endpoints return one page at a time. Pass `limit`, and follow the `next` link in the `Link` response header for the following page. `X-Total-Count` gives the total, and `X-Total-Count-Exact` says whether it is exact or a lower bound. An operation that returns everything at once says so.
-    * Every error has the same shape: a stable `id` to match on, a `message` for people, and, on a `400`, an `errors` object or list naming the fields that were rejected.
+    * Errors have a stable `id` to match on and a `message` for people. Some `400` responses also have `errors`, an object or list naming the fields that were rejected. A `401` has only `message`.
   contact:
     name: SFTP To Go Support
     url: https://sftptogo.com/contact
@@ -35,6 +35,14 @@ servers:
 security:
   - apiKey: []
 tags:
+  - name: Organization
+    description: |
+      Your organization's name, settings, plan and usage.
+
+      The organization holds your storage, credentials and everything else in this API. Its settings
+      apply to every set of credentials: how they sign in, where they connect from, what their
+      passwords and share links must have, and how your web portal looks. See
+      [organization settings](https://sftptogo.com/docs/getting-started/organization-settings).
   - name: Credentials
     description: |
       Credentials are the logins your users and systems use to connect over SFTP, FTPS, the web portal and the S3-compatible endpoint. The API calls this resource `users`.
@@ -80,13 +88,376 @@ tags:
   - name: Malware scans
     description: Results of malware scanning on uploaded files, and the actions you can take on them.
   - name: Custom domains
-    description: Your own hostnames for the SFTP service and the web portal.
-  - name: Organization
-    description: Your organization's settings, plan, usage metrics and members.
+    description: |
+      Hostnames of your own for SFTP and FTPS connections and for your web portal, and the servers they point to.
+
+      To set one up, add the domain, create the DNS records listed in its `ValidationOptions` at your DNS
+      provider, and wait until its `State` is `verified`; refresh it to have the records checked at
+      once. Then make it the default if you want it shown in place of our hostname.
+
+      Keep the records for as long as you use the domain. Without them it stops working, yet its `State`
+      stays `verified`; for a server domain, `Dns.Matches` shows whether it pointed to the right
+      place at the last check. See
+      [domains](https://sftptogo.com/docs/getting-started/organization-settings#domains).
   - name: Team members
     description: |
       People with dashboard access to your organization, and their roles. The API calls this resource `memberships`.
 paths:
+  /organizations/{organizationId}:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    get:
+      operationId: GetOrganization
+      summary: Retrieve your organization
+      tags:
+        - Organization
+      description: |
+        Returns your organization, with its settings, its plan and limits, and its latest usage.
+
+        Usage is measured every two hours. For how it changed over time, list the usage metrics.
+      responses:
+        '200':
+          description: Returns the organization.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organization'
+              examples:
+                default:
+                  $ref: '#/components/examples/Organization'
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '500':
+          $ref: '#/components/responses/ReadInternalServerError'
+    patch:
+      operationId: UpdateOrganization
+      summary: Update your organization
+      tags:
+        - Organization
+      description: |
+        Renames your organization or changes its settings. Settings apply to every set of credentials.
+
+        Send only what you want to change. Settings are merged into the current ones:
+
+        - An object is merged field by field, so fields you leave out keep their values.
+        - A list replaces the current list. To add one inbound rule, send them all.
+        - `null` clears a field that allows it, such as a logo's address.
+
+        `PasswordPolicy` and `SharingPolicy` each need one field in every change: `Length` and
+        `DefaultExpirationInSeconds`.
+
+        Changes to sign-in methods and inbound rules apply to new connections at once, and can lock
+        everyone out. Check that the systems that connect to you use a method and an address you keep.
+      x-plan:
+        - feature: inbound-rules
+          appliesTo: Settings.Network.InboundRules
+        - feature: malware-scans
+          appliesTo: turning on Settings.MalwareScanning
+        - feature: credentials-sso
+          appliesTo: turning on the sso sign-in method
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOrganizationRequest'
+            examples:
+              rename:
+                summary: Rename the organization
+                value:
+                  Name: Acme Logistics
+              passwordPolicy:
+                summary: Ask for longer passwords, with a special character
+                value:
+                  Settings:
+                    PasswordPolicy:
+                      Length: 40
+                      IncludeSymbols: true
+              inboundRules:
+                summary: Replace the organization's inbound rules with two
+                value:
+                  Settings:
+                    Network:
+                      InboundRules:
+                        - Id: 9b2e4d6f-1a3c-4e5b-8d7f-0c2a4e6b8d1f
+                          Protocol: '*'
+                          State: enabled
+                          Action: allow
+                          Source: 203.0.113.0/24
+                          Description: Head office
+                        - Id: 2d4f6a8c-0e1b-4c3d-9f5a-7b8c9d0e1f23
+                          Protocol: SFTP
+                          State: enabled
+                          Action: allow
+                          Source: 198.51.100.24
+                          Description: Warehouse
+              authenticationMethods:
+                summary: Accept SSH keys and magic codes only
+                value:
+                  Settings:
+                    Security:
+                      AuthenticationMethods:
+                        - publickey
+                        - passwordless-email-otp
+              branding:
+                summary: Set a logo and a color for the web portal
+                value:
+                  Settings:
+                    Branding:
+                      LogoUrl: https://www.example.com/logo.png
+                      UseLogoInsteadOfIcon: true
+                      PrimaryColor: '#0b5fff'
+              removeLogo:
+                summary: Remove the logo
+                value:
+                  Settings:
+                    Branding:
+                      LogoUrl: null
+                      UseLogoInsteadOfIcon: false
+      responses:
+        '200':
+          description: Returns the organization as it is now, without `AutomationsCount`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organization'
+              examples:
+                default:
+                  $ref: '#/components/examples/UpdatedOrganization'
+        '400':
+          description: |
+            A value isn't valid. Nothing was changed. `errors` lists the fields and why: as an object keyed by field name, or as a list for an uploaded image.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                passwordPolicy:
+                  summary: A password length out of range
+                  value:
+                    id: invalid_request_body
+                    message: Invalid request body.
+                    errors:
+                      isValid: false
+                      Length:
+                        isInvalid: true
+                        message: Unfortunately, minimum length must be between 8 and 64.
+                authenticationMethods:
+                  summary: No sign-in method left
+                  value:
+                    id: invalid_request_body
+                    message: Keep at least one sign-in method turned on for your credentials.
+                    errors:
+                      isValid: false
+                      AuthenticationMethods:
+                        isInvalid: true
+                        message: Keep at least one sign-in method turned on for your credentials.
+                image:
+                  summary: An image both uploaded and given as an address
+                  value:
+                    id: invalid_request_body
+                    message: Invalid request body.
+                    errors:
+                      - field: Settings.Branding.LogoBase64
+                        message: Please provide either LogoUrl or LogoBase64, not both.
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '403':
+          description: |
+            Your plan doesn't include malware protection, or there are more than 250 inbound rules. The `message` says which. Nothing was changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                malwareScanning:
+                  summary: The plan doesn't include malware protection
+                  value:
+                    id: forbidden
+                    message: Malware scanning is not available on your plan.
+                inboundRules:
+                  summary: Too many inbound rules
+                  value:
+                    id: forbidden
+                    message: You have reached the maximum number of inbound rules (250).
+        '422':
+          description: |
+            The settings can't be stored, for example because they're too large. Nothing was changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: invalid_params
+                    message: Settings are invalid.
+        '500':
+          description: |
+            Something failed on our side, or the body isn't valid JSON. Retrieve the organization before you retry: the change may have been made. If the error persists, contact support with the time of the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: internal_server_error
+                    message: Unable to update organization.
+  /organizations/{organizationId}/metrics:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    get:
+      operationId: ListOrganizationMetrics
+      summary: List usage metrics
+      tags:
+        - Organization
+      description: |
+        Returns your organization's usage over time: bandwidth, files transferred, storage and the number of credentials, automations and other objects.
+
+        Usage is recorded every two hours and kept for a year. The list is oldest first and isn't paged;
+        with no filter it covers everything kept.
+
+        **Values aren't totals of a period.** Bandwidth, files and malware scans count up from the start of
+        each calendar month (UTC), so a day's bandwidth is roughly its value less the previous day's, except on
+        the 1st. Storage and the object counts are what there was at the time.
+
+        How long a period each item covers depends on the time between the first and the last usage found:
+
+        - under 1 day: 1 hour
+        - under 2 days: 6 hours
+        - under 3 days: 12 hours
+        - 3 days or more: 24 hours
+
+        Periods are counted from the first usage found, not from midnight. For items that roughly match
+        calendar days, start the range at 00:00 UTC with `timestamp.gte` and ask for 4 days or more; a day's item can
+        still include the first hours of the next day. In other ranges, and with no filter, `Timestamp`
+        can be hours off.
+      parameters:
+        - $ref: '#/components/parameters/MetricsTimestampGt'
+        - $ref: '#/components/parameters/MetricsTimestampGte'
+        - $ref: '#/components/parameters/MetricsTimestampLt'
+        - $ref: '#/components/parameters/MetricsTimestampLte'
+      responses:
+        '200':
+          description: Returns the usage in the range, or an empty list when none was recorded.
+          content:
+            application/json:
+              schema:
+                type: array
+                description: The periods, oldest first.
+                items:
+                  $ref: '#/components/schemas/UsageMetrics'
+              examples:
+                default:
+                  summary: Two of the days returned. About 1.5 GB was transferred on the second
+                  value:
+                    - BandwidthBytes: 2000000000
+                      DownloadBytes: 1250000000
+                      UploadBytes: 750000000
+                      FilesDownloaded: 320
+                      FilesUploaded: 180
+                      FilesDeleted: 12
+                      FilesExpired: 0
+                      StorageBytes: 53687091200
+                      NumberOfObjects: 18250
+                      UsersCount: 12
+                      WebhooksCount: 0
+                      AutomationsCount: 3
+                      DomainsCount: 2
+                      ShareLinksCount: 8
+                      MalwareScansCount: 180
+                      Timestamp: 1785542400000
+                    - BandwidthBytes: 3500000000
+                      DownloadBytes: 2250000000
+                      UploadBytes: 1250000000
+                      FilesDownloaded: 610
+                      FilesUploaded: 295
+                      FilesDeleted: 12
+                      FilesExpired: 4
+                      StorageBytes: 54187091200
+                      NumberOfObjects: 18361
+                      UsersCount: 12
+                      WebhooksCount: 0
+                      AutomationsCount: 3
+                      DomainsCount: 2
+                      ShareLinksCount: 9
+                      MalwareScansCount: 295
+                      Timestamp: 1785628800000
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '500':
+          $ref: '#/components/responses/ReadInternalServerError'
+  /organizations/{organizationId}/accounts:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    get:
+      operationId: ListOrganizationAccounts
+      summary: List team members' accounts
+      tags:
+        - Organization
+      description: |
+        Lists the accounts of your organization's team members, the people with access to its dashboard, with each person's role.
+
+        People who were invited and haven't accepted yet are included. The list is ordered by account
+        identifier, so a new member can appear anywhere in it.
+
+        Results are paged. Pass `limit` and follow the `next` link in the `Link` header to get the next
+        page. Always pass it if your organization has more than 100 team members.
+
+        These are people's names and email addresses: keep them only where you need them.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/After'
+        - $ref: '#/components/parameters/Before'
+      responses:
+        '200':
+          description: Returns a page of accounts, ordered by identifier.
+          headers:
+            Link:
+              $ref: '#/components/headers/Link'
+            X-Total-Count:
+              $ref: '#/components/headers/XTotalCount'
+            X-Total-Count-Exact:
+              $ref: '#/components/headers/XTotalCountExact'
+          content:
+            application/json:
+              schema:
+                type: array
+                description: The accounts on this page.
+                items:
+                  $ref: '#/components/schemas/TeamMemberAccount'
+              examples:
+                default:
+                  summary: An owner, and a person who was just invited
+                  value:
+                    - Id: 2d7f4b1e-8c3a-4e6b-a5d9-0f1c2b3a4d5e
+                      Name: Dana Example
+                      Email: dana@example.com
+                      EmailConfirmed: true
+                      Title: IT Manager
+                      State: active
+                      AuthenticatorsCount: 1
+                      CreatedAt: 1767225600000
+                      UpdatedAt: 1785340800000
+                      LastLogin:
+                        CreatedAt: 1785340800000
+                      Role: owner
+                    - Id: 9a4c6e8b-1d2f-4a3b-8c5d-7e6f5a4b3c2d
+                      Name: Robin Example
+                      Email: robin@example.com
+                      EmailConfirmed: false
+                      Title: null
+                      State: active
+                      AuthenticatorsCount: 0
+                      CreatedAt: 1785340800000
+                      UpdatedAt: 1785340800000
+                      LastLogin: null
+                      Role: owner
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '500':
+          $ref: '#/components/responses/ReadInternalServerError'
   /organizations/{organizationId}/users:
     parameters:
       - $ref: '#/components/parameters/OrganizationId'
@@ -1844,6 +2215,7 @@ paths:
                         DarkPrimaryColor: '#6366f1'
                         BackgroundColor: '#F8F9FA'
                         DarkBackgroundColor: '#111111'
+                        CornerRadius: medium
                         PoweredByLink: true
                         IconWidth: '32'
                         IconHeight: '32'
@@ -1986,7 +2358,6 @@ paths:
                         StartDate: '2026-12-15'
                         Time: '18:00'
                         Timezone: America/New_York
-                      ScheduleOccurrencesRun: 12
                       Actions:
                         - Id: 8a0c2e4f-6b1d-4f3a-9c5e-7b9d1f3a5c80
                           Type: create-file
@@ -4044,6 +4415,690 @@ paths:
           $ref: '#/components/responses/PaymentRequired'
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/domains:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    get:
+      operationId: ListDomains
+      summary: List custom domains
+      tags:
+        - Custom domains
+      description: |
+        Lists all of your organization's custom domains, with the DNS records each one needs.
+
+        The list isn't paged, and is in no particular order.
+      responses:
+        '200':
+          description: Returns every custom domain in your organization.
+          content:
+            application/json:
+              schema:
+                type: array
+                description: The domains.
+                items:
+                  $ref: '#/components/schemas/Domain'
+              examples:
+                default:
+                  summary: A verified server domain, and a web portal domain waiting for its records
+                  value:
+                    - Id: files.example.com
+                      OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+                      Domain: files.example.com
+                      State: verified
+                      Type: server
+                      ValidationOptions:
+                        - DomainName: files.example.com
+                          ValidationStatus: SUCCESS
+                          ResourceRecord:
+                            Name: files.example.com
+                            Type: CNAME
+                            Value: example.sftptogo.com.
+                      IsDefault: true
+                      Server: legacy
+                      Dns:
+                        CheckedAt: 1786788300000
+                        CnameTarget: example.sftptogo.com
+                        IpAddresses:
+                          - 203.0.113.10
+                          - 203.0.113.11
+                        Server: legacy
+                        Matches: true
+                      CreatedAt: 1786701900000
+                      UpdatedAt: 1786788300000
+                    - Id: portal.example.com
+                      OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+                      Domain: portal.example.com
+                      State: pending
+                      Type: web-portal
+                      ValidationOptions:
+                        - DomainName: portal.example.com
+                          ValidationStatus: SUCCESS
+                          ResourceRecord:
+                            Name: portal.example.com
+                            Type: CNAME
+                            Value: portal-target.example.net.
+                        - DomainName: portal.example.com
+                          ValidationStatus: PENDING_VALIDATION
+                          ResourceRecord:
+                            Name: _3f8a1c5e7b9d2f4a.portal.example.com.
+                            Type: CNAME
+                            Value: _9c2e4a6b8d0f1a3c.validation.example.net.
+                          ValidationMethod: DNS
+                      IsDefault: false
+                      CreatedAt: 1786701900000
+                      UpdatedAt: 1786702020000
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '500':
+          $ref: '#/components/responses/ReadInternalServerError'
+    post:
+      operationId: CreateDomain
+      summary: Add a custom domain
+      tags:
+        - Custom domains
+      description: |
+        Adds a hostname of your own for SFTP and FTPS connections, or for your web portal.
+
+        What to do next depends on the type:
+
+        - A `server` domain is returned `pending`, with the CNAME record to create in `ValidationOptions`.
+        It points to your organization's default server.
+        - A `web-portal` domain is returned `creating`, with `ValidationOptions: null`. Retrieve it until
+        both records are there, usually within minutes, then create them. If the domain has a CAA record,
+        it must also allow the [certificate issuers listed in the docs](https://sftptogo.com/docs/getting-started/organization-settings#domains).
+
+        Once the records are found, and a web portal domain's certificate is issued, the domain becomes
+        `verified`. A web portal domain can need a few more minutes before it opens. New domains are checked every 10 minutes
+        for 72 hours; refresh the domain to have it checked at once.
+
+        A new domain is never the default. A domain name can be added once only, across all organizations.
+      x-plan:
+        - feature: domains
+          appliesTo: web portal domains
+        - limit: custom domains
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDomainRequest'
+            examples:
+              server:
+                summary: A hostname for SFTP and FTPS
+                value:
+                  Domain: files.example.com
+                  Type: server
+              webPortal:
+                summary: An address for the web portal
+                value:
+                  Domain: portal.example.com
+                  Type: web-portal
+      responses:
+        '201':
+          description: Returns the new domain.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Domain'
+              examples:
+                server:
+                  summary: A server domain, with the record to create
+                  value:
+                    Id: files.example.com
+                    OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+                    Domain: files.example.com
+                    State: pending
+                    Type: server
+                    ValidationOptions:
+                      - DomainName: files.example.com
+                        ValidationStatus: PENDING_VALIDATION
+                        ResourceRecord:
+                          Name: files.example.com
+                          Type: CNAME
+                          Value: example.sftptogo.com.
+                    IsDefault: false
+                    Server: legacy
+                    CreatedAt: 1786701900000
+                    UpdatedAt: 1786701900000
+                webPortal:
+                  summary: A web portal domain, still being prepared
+                  value:
+                    Id: portal.example.com
+                    OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+                    Domain: portal.example.com
+                    State: creating
+                    Type: web-portal
+                    ValidationOptions: null
+                    IsDefault: false
+                    CreatedAt: 1786701900000
+                    UpdatedAt: 1786701900000
+        '400':
+          description: |
+            The domain name or the type isn't valid. Nothing was added. `errors` says why for each field.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: invalid_request_body
+                    message: Invalid request body.
+                    errors:
+                      isValid: false
+                      Domain:
+                        isInvalid: true
+                        message: Unfortunately, domain doesn't seem to be a fully qualified domain name. Make sure it doesn't include a wildcard or underscore letter and it doesn't have a trailing dot. Also, make sure it doesn't include https:// or http://.
+                      Type:
+                        isInvalid: false
+                        message: ''
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '402':
+          description: |
+            Your plan doesn't include web portal domains. Server domains can be added on any plan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: payment_required
+                    message: Unfortunately, your current plan is ineligible to use custom web portal domains. To use this feature, please upgrade.
+        '403':
+          description: |
+            Your plan's limit on domains is reached, or your organization is still being set up. The `message` says which. Both types count towards the limit, in any state. Upgrade, delete a domain, or retry in a few minutes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                limit:
+                  summary: The plan's limit on domains is reached
+                  value:
+                    id: forbidden
+                    message: You have reached the maximum number of domains (2).
+                notReady:
+                  summary: The organization is still being set up
+                  value:
+                    id: forbidden
+                    message: Organization is not in active state. Please try again in a few minutes.
+        '409':
+          description: |
+            The domain was already added, to your organization or to another one. The `message` says which. Nothing was changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                yours:
+                  summary: Your organization already has the domain
+                  value:
+                    id: conflict
+                    message: This domain is already added to your organization.
+                inUse:
+                  summary: Another organization has the domain
+                  value:
+                    id: conflict
+                    message: Domain is currently in use by another organization.
+        '500':
+          description: |
+            Something failed on our side. List your domains before you retry: the domain may have been added. If the error persists, contact support with the time of the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: internal_server_error
+                    message: Unable to create domain.
+  /organizations/{organizationId}/domains/{domainId}:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - $ref: '#/components/parameters/DomainId'
+    get:
+      operationId: GetDomain
+      summary: Retrieve a custom domain
+      tags:
+        - Custom domains
+      description: |
+        Returns one custom domain, with its state and the DNS records it needs.
+
+        Use it to wait for a new web portal domain's records, and to follow a domain until it's `verified`.
+      responses:
+        '200':
+          description: Returns the domain.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Domain'
+              examples:
+                server:
+                  $ref: '#/components/examples/ServerDomain'
+                webPortal:
+                  $ref: '#/components/examples/WebPortalDomain'
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '404':
+          $ref: '#/components/responses/DomainNotFound'
+        '500':
+          $ref: '#/components/responses/ReadInternalServerError'
+    delete:
+      operationId: DeleteDomain
+      summary: Delete a custom domain
+      tags:
+        - Custom domains
+      description: |
+        Removes a custom domain from your organization. You can add it again later.
+
+        - **A web portal domain** stops working: people who open it no longer reach your web portal.
+        - **A server domain** keeps working for SFTP for as long as your DNS record points to us, but it's no
+        longer checked. Remove the record if you want people to stop using it.
+
+        Deleting the default domain takes your organization back to its own address: the hostname shown on
+        your organization and credentials becomes the default server's, or share links and the login link
+        move to the standard web portal address. Another custom domain doesn't take over until you make it
+        the default.
+      responses:
+        '200':
+          description: Returns the deleted domain as it was, without `Server` and `Dns`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Domain'
+              examples:
+                default:
+                  value:
+                    Id: files.example.com
+                    OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+                    Domain: files.example.com
+                    State: verified
+                    Type: server
+                    ValidationOptions:
+                      - DomainName: files.example.com
+                        ValidationStatus: SUCCESS
+                        ResourceRecord:
+                          Name: files.example.com
+                          Type: CNAME
+                          Value: example.sftptogo.com.
+                    IsDefault: false
+                    CreatedAt: 1786701900000
+                    UpdatedAt: 1786788300000
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '404':
+          $ref: '#/components/responses/DomainNotFound'
+        '500':
+          description: |
+            Something failed on our side. Retrieve the domain before you retry: it may have been deleted. Retrying is safe either way. If the error persists, contact support with the time of the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: internal_server_error
+                    message: Unable to delete Domain.
+  /organizations/{organizationId}/domains/{domainId}/refresh:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - $ref: '#/components/parameters/DomainId'
+    post:
+      operationId: RefreshDomain
+      summary: Refresh a custom domain
+      tags:
+        - Custom domains
+      description: |
+        Checks a domain's DNS records now and updates its `State`.
+
+        Call it after you create or correct a record. A `timed-out` or `failed` domain is checked only when you
+        refresh it; `creating`, `pending` and `verified` domains are also checked on their own. A refresh
+        can't renew a web portal domain's expired certificate request: delete the domain and add it again.
+
+        The check is complete when the response arrives, but the response is empty: retrieve the domain to
+        see the result. DNS changes take time to spread, so a record you've just created may not be found
+        yet.
+
+        Refreshing doesn't tell you that a `verified` domain lost its record: its `State` stays `verified`.
+        Check `Dns.Matches` on a server domain instead.
+      responses:
+        '201':
+          description: The domain was checked. The body is an empty object.
+          content:
+            application/json:
+              schema:
+                type: object
+                title: DomainRefreshed
+                description: An empty object.
+                additionalProperties: false
+              examples:
+                default:
+                  value: {}
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '404':
+          $ref: '#/components/responses/DomainNotFound'
+        '409':
+          $ref: '#/components/responses/DomainConflict'
+        '500':
+          description: |
+            Something failed on our side while checking the domain. Retrying is safe. If the error persists, contact support with the time of the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: internal_server_error
+                    message: Unable to refresh domain state.
+  /organizations/{organizationId}/domains/{domainId}/set-as-default:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - $ref: '#/components/parameters/DomainId'
+    post:
+      operationId: SetDefaultDomain
+      summary: Make a custom domain the default
+      tags:
+        - Custom domains
+      description: |
+        Makes a verified domain your organization's default of its type, in place of the current one.
+
+        - **A server domain** becomes the hostname shown on your organization and on every set of
+        credentials.
+        - **A web portal domain** becomes the address of your login link and of your share links, including
+        links you have already created.
+
+        Both follow within moments. Nobody is cut off: your other domains and your server's own hostname
+        keep working.
+
+        The current default and the new one change together. A domain that's already the default stays so,
+        and the answer is the same.
+      responses:
+        '200':
+          description: Returns the domain's identity only.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DefaultDomain'
+              examples:
+                default:
+                  value:
+                    Id: files.example.com
+                    OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+                    Type: server
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '404':
+          $ref: '#/components/responses/DomainNotFound'
+        '409':
+          $ref: '#/components/responses/DomainConflict'
+        '422':
+          description: |
+            The domain isn't `verified`, so it can't be the default. Nothing was changed. Wait until it's verified, or refresh it once its DNS records are in place.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: domain_not_verified
+                    message: Only a verified domain can be the default.
+        '500':
+          description: |
+            Something failed on our side. List your domains before you retry, since the default may have changed. If the error persists, contact support with the time of the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: internal_server_error
+                    message: Unable to set Domain as default.
+  /organizations/{organizationId}/domains/{domainId}/server:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - $ref: '#/components/parameters/DomainId'
+    put:
+      operationId: SetDomainServer
+      summary: Change a domain's server
+      tags:
+        - Custom domains
+      description: |
+        Points a server domain to another of your organization's servers.
+
+        This changes the CNAME record the domain needs, not your DNS. Take the new record from
+        `ValidationOptions` in the response and update it at your DNS provider; until you do, people keep
+        connecting to the earlier server. Both accept the same credentials, so nobody is cut off, and a
+        verified domain stays `verified`.
+
+        The servers can show different host keys and accept different algorithms. List the servers and
+        compare them before you switch, so that SFTP clients that check the host key can be prepared. If
+        you use FTPS on the domain, contact support before you update the record, so that the new server's
+        certificate covers it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetDomainServerRequest'
+            examples:
+              default:
+                value:
+                  Server: 2026-12
+      responses:
+        '200':
+          description: Returns the domain, with the record it needs now. Choosing the server it's already on changes nothing, unless its record names an older hostname of that server; then the record changes to the current one.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Domain'
+              examples:
+                default:
+                  summary: A domain whose DNS still points to the earlier server
+                  value:
+                    Id: files.example.com
+                    OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+                    Domain: files.example.com
+                    State: verified
+                    Type: server
+                    ValidationOptions:
+                      - DomainName: files.example.com
+                        ValidationStatus: SUCCESS
+                        ResourceRecord:
+                          Name: files.example.com
+                          Type: CNAME
+                          Value: example-2.sftptogo.com.
+                    IsDefault: true
+                    Server: 2026-12
+                    Dns:
+                      CheckedAt: 1786788300000
+                      CnameTarget: example.sftptogo.com
+                      IpAddresses:
+                        - 203.0.113.10
+                        - 203.0.113.11
+                      Server: legacy
+                      Matches: false
+                    CreatedAt: 1786701900000
+                    UpdatedAt: 1786788300000
+        '400':
+          description: |
+            `Server` is missing, empty or not text. Nothing was changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: invalid_request_body
+                    message: Invalid request body.
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '403':
+          description: |
+            Your organization is still being set up. Retry in a few minutes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: forbidden
+                    message: Organization is not in active state. Please try again in a few minutes.
+        '404':
+          description: |
+            No such domain in your organization, or your organization has no server with that `Id`. The `message` says which.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                domain:
+                  summary: No such domain
+                  value:
+                    id: not_found
+                    message: Domain not found.
+                server:
+                  summary: No such server
+                  value:
+                    id: not_found
+                    message: Server not found.
+        '409':
+          $ref: '#/components/responses/DomainConflict'
+        '422':
+          description: |
+            This domain's server can't be chosen: it's a web portal domain, or your organization is on a server of its own.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                webPortal:
+                  summary: A web portal domain
+                  value:
+                    id: not_a_server_domain
+                    message: Only a server domain has a server.
+                notManaged:
+                  summary: An organization on a server of its own
+                  value:
+                    id: servers_not_managed
+                    message: This organization's server is managed by SFTP To Go. Please contact support to change it.
+        '500':
+          description: |
+            Something failed on our side. Retrieve the domain before you retry: the change may have been made. If the error persists, contact support with the time of the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                default:
+                  value:
+                    id: internal_server_error
+                    message: Unable to set the domain's server.
+  /organizations/{organizationId}/servers:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+    get:
+      operationId: ListServers
+      summary: List servers
+      tags:
+        - Custom domains
+      description: |
+        Lists the servers your organization's region offers, with their hostnames, addresses, host keys and security policies.
+
+        Every server accepts all of your credentials. Use the list to allow the right addresses in a
+        firewall, to check a host key, or to choose the server a custom domain points to.
+
+        The default server is changed in the [dashboard](https://sftptogo.com/docs/getting-started/organization-settings#changing-the-default-server),
+        by an owner.
+      responses:
+        '200':
+          description: Returns your organization's servers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationServers'
+              examples:
+                default:
+                  summary: A region with two servers
+                  value:
+                    Managed: true
+                    DefaultServer: legacy
+                    Host: example.sftptogo.com
+                    Servers:
+                      - Id: legacy
+                        ServerId: s-0123456789abcdef0
+                        CnameTargetServerId: s-0123456789abcdef0
+                        Host: example.sftptogo.com
+                        CnameTarget: example.sftptogo.com
+                        StaticIps:
+                          - 203.0.113.10
+                          - 203.0.113.11
+                        CnameTargetStaticIps:
+                          - 203.0.113.10
+                          - 203.0.113.11
+                        Protocols:
+                          - SFTP
+                          - FTPS
+                        HostKeys:
+                          - Type: RSA
+                            Fingerprint: SHA256:EXAMPLEnotARealHostKeyFingerprint0000000000
+                        CnameTargetHostKeys:
+                          - Type: RSA
+                            Fingerprint: SHA256:EXAMPLEnotARealHostKeyFingerprint0000000000
+                        Security:
+                          Version: 2018-11
+                          Description: 'SFTP: key exchange with ECDH and Diffie-Hellman. No post-quantum key exchange.'
+                          PostQuantum: false
+                        CnameTargetSecurity:
+                          Version: 2018-11
+                          Description: 'SFTP: key exchange with ECDH and Diffie-Hellman. No post-quantum key exchange.'
+                          PostQuantum: false
+                        DocsUrl: https://sftptogo.com/docs/security/security-policies#security-policy-2018-11
+                        CnameTargetDocsUrl: https://sftptogo.com/docs/security/security-policies#security-policy-2018-11
+                        IsDefault: true
+                      - Id: 2026-12
+                        ServerId: s-0fedcba9876543210
+                        CnameTargetServerId: s-0fedcba9876543210
+                        Host: example-2.sftptogo.com
+                        CnameTarget: example-2.sftptogo.com
+                        StaticIps:
+                          - 203.0.113.20
+                          - 203.0.113.21
+                        CnameTargetStaticIps:
+                          - 203.0.113.20
+                          - 203.0.113.21
+                        Protocols:
+                          - SFTP
+                          - FTPS
+                        HostKeys:
+                          - Type: ED25519
+                            Fingerprint: SHA256:EXAMPLEnotARealHostKeyFingerprint1111111111
+                        CnameTargetHostKeys:
+                          - Type: ED25519
+                            Fingerprint: SHA256:EXAMPLEnotARealHostKeyFingerprint1111111111
+                        Security:
+                          Version: 2025-03
+                          Description: 'SFTP: post-quantum hybrid key exchange (ML-KEM), with ECDH and Diffie-Hellman for clients that don''t support it.'
+                          PostQuantum: true
+                        CnameTargetSecurity:
+                          Version: 2025-03
+                          Description: 'SFTP: post-quantum hybrid key exchange (ML-KEM), with ECDH and Diffie-Hellman for clients that don''t support it.'
+                          PostQuantum: true
+                        DocsUrl: https://sftptogo.com/docs/security/security-policies#security-policy-2025-03
+                        CnameTargetDocsUrl: https://sftptogo.com/docs/security/security-policies#security-policy-2025-03
+                        IsDefault: false
+        '401':
+          $ref: '#/components/responses/CredentialsUnauthorized'
+        '500':
+          $ref: '#/components/responses/ReadInternalServerError'
 components:
   securitySchemes:
     apiKey:
@@ -4108,6 +5163,48 @@ components:
       examples:
         default:
           value: 50
+    MetricsTimestampGt:
+      name: timestamp.gt
+      in: query
+      required: false
+      description: |
+        Only usage recorded after this time, in Unix epoch **seconds**. Together with an end, usage recorded exactly at this time is included too.
+      schema:
+        type: integer
+      examples:
+        default:
+          value: 1785542400
+    MetricsTimestampGte:
+      name: timestamp.gte
+      in: query
+      required: false
+      description: Only usage recorded at or after this time, in Unix epoch **seconds**.
+      schema:
+        type: integer
+      examples:
+        default:
+          value: 1785542400
+    MetricsTimestampLt:
+      name: timestamp.lt
+      in: query
+      required: false
+      description: |
+        Only usage recorded before this time, in Unix epoch **seconds**. Together with a start, usage recorded exactly at this time is included too.
+      schema:
+        type: integer
+      examples:
+        default:
+          value: 1786147200
+    MetricsTimestampLte:
+      name: timestamp.lte
+      in: query
+      required: false
+      description: Only usage recorded at or before this time, in Unix epoch **seconds**.
+      schema:
+        type: integer
+      examples:
+        default:
+          value: 1786147200
     CredentialsId:
       name: userId
       in: path
@@ -4291,6 +5388,16 @@ components:
       examples:
         default:
           value: 50
+    DomainId:
+      name: domainId
+      in: path
+      required: true
+      description: The domain's `Id`, which is the domain name itself in lowercase.
+      schema:
+        type: string
+      examples:
+        default:
+          value: files.example.com
   headers:
     Link:
       description: |
@@ -4332,7 +5439,7 @@ components:
       type: object
       title: Error
       description: |
-        Every error response has this shape. Match on `id`, which is stable, not on `message`, which may change.
+        Every error response has this shape, except a `401`, which has only `message`. Match on `id`, which is stable, not on `message`, which may change.
       required:
         - id
         - message
@@ -4348,17 +5455,25 @@ components:
             - payment_required
             - forbidden
             - not_found
+            - conflict
+            - domain_not_verified
+            - not_a_server_domain
+            - servers_not_managed
             - unprocessable_entity
             - too_many_requests
             - internal_server_error
           x-enumDescriptions:
-            invalid_request_body: The request body failed validation. `errors` lists the rejected fields. Returned with `400`.
+            invalid_request_body: The request body failed validation. The `message` says why, and for some operations `errors` lists the rejected fields. Returned with `400`.
             bad_request: The request can't be carried out as sent, for example a webhook that can't be migrated. The `message` says why. Returned with `400`.
             invalid_request: The request is missing a value or has one that can't be used, for example a manual run without a path. The `message` says why. Returned with `400`.
             invalid_params: 'A value is missing, empty or can''t be used, or the request conflicts with something that already exists: for example, an SSH public key that can''t be read or whose type isn''t accepted, or a login link that already exists. Returned with `422`.'
             payment_required: Your plan doesn't include the feature the request needs. Upgrading resolves it; retrying doesn't. Returned with `402`.
             forbidden: The request is authenticated but not allowed, for example because a plan limit is reached. Returned with `403`.
             not_found: The object doesn't exist, or belongs to another organization. Returned with `404`.
+            conflict: The object changed while the request was being handled, or already exists, such as a domain that's already added. The `message` says which. Returned with `409`.
+            domain_not_verified: Only a verified domain can be your organization's default. Returned with `422`.
+            not_a_server_domain: A server was chosen for a web portal domain. Only server domains have one. Returned with `422`.
+            servers_not_managed: Your organization is on a server of its own, so a domain's server can't be chosen. Contact support to change it. Returned with `422`.
             unprocessable_entity: The request conflicts with the current state, for example a login name that's taken. Returned with `422`.
             too_many_requests: The same action was requested too recently. Wait before retrying. Returned with `429`.
             internal_server_error: Something failed on our side. Returned with `500`.
@@ -4417,6 +5532,1026 @@ components:
           Alias:
             isInvalid: false
             message: ''
+    OrganizationPlan:
+      type: object
+      title: OrganizationPlan
+      description: |
+        Your plan, with its limits. A limit we raised for your organization shows the raised value.
+      required:
+        - Id
+        - Name
+      properties:
+        Id:
+          type: string
+          description: The plan's identifier.
+          examples:
+            - scale
+        Name:
+          type: string
+          description: The plan's name.
+          examples:
+            - Scale
+        Visible:
+          type: boolean
+          description: Whether the plan is offered to new customers.
+        Dedicated:
+          type: boolean
+          description: Whether the plan comes with dedicated infrastructure.
+        StorageBytesLimit:
+          type: integer
+          description: The storage included, in bytes.
+        BandwidthBytesLimit:
+          type: integer
+          description: The bandwidth included each month, in bytes.
+        UsersLimit:
+          type: integer
+          description: How many sets of credentials you can have.
+        WebhooksLimit:
+          type: integer
+          description: How many webhooks you can have.
+        AutomationsLimit:
+          type: integer
+          description: How many automations you can have.
+        EncryptionKeysLimit:
+          type: integer
+          description: How many PGP keys you can have.
+        ConnectionsLimit:
+          type: integer
+          description: How many connections you can have.
+        DomainsLimit:
+          type: integer
+          description: How many custom domains you can have, of both types together.
+        ShareLinksLimit:
+          type: integer
+          description: How many share links you can have.
+        MalwareScansLimit:
+          type: integer
+          description: How many files malware protection scans each month.
+        Features:
+          type: array
+          description: The features your plan includes.
+          items:
+            type: string
+            description: A feature's identifier, such as `inbound-rules`.
+          examples:
+            - - inbound-rules
+              - domains
+        AuditLogRetentionSeconds:
+          type: integer
+          description: How long audit log events are kept, in seconds.
+    OrganizationBilling:
+      type: object
+      title: OrganizationBilling
+      description: |
+        How your organization is billed. `Addon` is present when a partner's marketplace bills you, `Subscription` when we do.
+      properties:
+        Type:
+          type: string
+          description: Who handles the billing, such as `heroku` for an add-on in that marketplace.
+          examples:
+            - heroku
+        Addon:
+          description: Your add-on in the partner's marketplace. Which fields are present depends on the partner.
+          anyOf:
+            - type: object
+              properties:
+                name:
+                  type: string
+                  description: The add-on's name in the marketplace.
+                app:
+                  type: object
+                  description: The app the add-on belongs to.
+                  properties:
+                    id:
+                      type: string
+                      description: The app's identifier in the marketplace.
+                    name:
+                      type: string
+                      description: The app's name in the marketplace.
+                team:
+                  type: object
+                  description: The marketplace team the app belongs to.
+                  properties:
+                    id:
+                      type: string
+                      description: The team's identifier in the marketplace.
+                billing_entity:
+                  type: object
+                  description: Who pays in the marketplace.
+                  properties:
+                    name:
+                      type: string
+                      description: The payer's name.
+                billed_price:
+                  type: object
+                  description: What the add-on costs.
+                  properties:
+                    cents:
+                      type: integer
+                      description: The price, in US cents.
+                    unit:
+                      type: string
+                      description: The period the price is for, such as `month`.
+            - type: 'null'
+        Subscription:
+          description: Your subscription with us.
+          anyOf:
+            - type: object
+              properties:
+                status:
+                  type: string
+                  description: The subscription's state, such as `trialing`, `active` or `past_due`.
+                trial_end:
+                  description: When the trial ends or ended, in Unix epoch **seconds**. `null` without a trial.
+                  anyOf:
+                    - type: integer
+                    - type: 'null'
+                plan:
+                  type: object
+                  description: The price you pay.
+                  properties:
+                    amount:
+                      type: integer
+                      description: The price for each period, in the currency's smallest unit, such as cents.
+                    currency:
+                      type: string
+                      description: The currency, as a lowercase three-letter code.
+                    interval:
+                      type: string
+                      description: The billing period, `month` or `year`.
+                metadata:
+                  type: object
+                  description: Notes kept with the subscription.
+                  properties:
+                    reseller:
+                      type: string
+                      description: Present when a reseller manages your subscription.
+            - type: 'null'
+    OrganizationPasswordPolicy:
+      type: object
+      title: OrganizationPasswordPolicy
+      description: |
+        What new passwords for credentials and share links must have. Existing passwords aren't affected. When you change any part of it, send `Length` too.
+
+        The defaults are those of a new organization. If your policy lacks one of the `Include` fields or `CheckPwnedPasswords`, passwords aren't checked for it.
+      required:
+        - Length
+      properties:
+        Length:
+          type: integer
+          minimum: 8
+          maximum: 64
+          default: 30
+          description: The fewest characters a password can have, and the length of the passwords we generate.
+        IncludeLowercaseCharacters:
+          type: boolean
+          default: true
+          description: Whether a password must have a lowercase letter.
+        IncludeUppercaseCharacters:
+          type: boolean
+          default: false
+          description: Whether a password must have an uppercase letter.
+        IncludeNumbers:
+          type: boolean
+          default: true
+          description: Whether a password must have a digit.
+        IncludeSymbols:
+          type: boolean
+          default: false
+          description: Whether a password must have a special character.
+        CheckPwnedPasswords:
+          type: boolean
+          default: true
+          description: Whether to refuse a password that has appeared in a known data breach.
+    OrganizationSharingPolicy:
+      type: object
+      title: OrganizationSharingPolicy
+      description: |
+        What share links must have from now on. Existing links aren't affected. When you change any part of it, send `DefaultExpirationInSeconds` too.
+      required:
+        - DefaultExpirationInSeconds
+      properties:
+        RequirePassword:
+          type: boolean
+          default: false
+          description: Whether a share link must have a password.
+        RequireExpiration:
+          type: boolean
+          default: false
+          description: Whether a share link must have an expiration date.
+        DefaultExpirationInSeconds:
+          type: integer
+          minimum: 0
+          maximum: 31536000
+          default: 2592000
+          description: |
+            The expiration suggested to people creating a share link, in seconds from its creation, up to a year. `0` suggests none. Links created through the API don't get it.
+        DefaultPermission:
+          type: string
+          default: read-only
+          description: The permission a share link gets when none is chosen. See `Permission` on the share link.
+          enum:
+            - read-only
+            - read-write
+            - read-write-no-delete
+            - write-only
+        DefaultAccessLimit:
+          type: integer
+          minimum: 0
+          default: 0
+          description: The access limit suggested to people creating a share link. `0` suggests none.
+    OrganizationAuthenticationMethods:
+      type: array
+      title: OrganizationAuthenticationMethods
+      description: |
+        The ways credentials can sign in. A method you leave out stops working from the next sign-in. At least one must stay, other than `sso` on a plan without it.
+
+        While `sso` is on, credentials linked to a person at your identity provider can keep two ways to connect:
+
+        - The short-lived passwords the person generates work over SFTP and FTPS even without `password`, as long as `IssuedPasswords.Enabled` is on.
+        - With neither `password` nor `publickey`, their SSH keys can still work over SFTP, so delete the keys you want to stop.
+      default:
+        - password
+        - publickey
+        - passwordless-email-otp
+      items:
+        type: string
+        title: AuthenticationMethod
+        description: A sign-in method.
+        enum:
+          - password
+          - publickey
+          - passwordless-email-otp
+          - sso
+        x-enumDescriptions:
+          password: A password, over SFTP, FTPS and the web portal.
+          publickey: An SSH key, over SFTP.
+          passwordless-email-otp: A magic code sent by email, on the web portal.
+          sso: |
+            Your identity provider, on the web portal. Finish [setting up SSO for credentials](https://sftptogo.com/docs/security/sso-for-credentials) in the dashboard before you turn it on. Turning it off ends the sessions and short-lived passwords people got through it.
+    OrganizationMfa:
+      type: object
+      title: OrganizationMfa
+      description: Multi-factor authentication for signing in to the web portal. It doesn't apply to SFTP, FTPS or SSO.
+      properties:
+        Required:
+          type: boolean
+          default: false
+          description: |
+            Whether everyone must use a second factor. It has no effect while `Factors` is empty.
+        Factors:
+          type: array
+          default:
+            - totp
+            - email
+          description: |
+            The second factors people can use. `totp` is an authenticator app. `email` is a code sent to the credentials' email address, so credentials without one can't use it.
+          items:
+            type: string
+            description: A second factor.
+            enum:
+              - totp
+              - email
+    OrganizationIssuedPasswords:
+      type: object
+      title: OrganizationIssuedPasswords
+      description: |
+        Short-lived SFTP and FTPS passwords, which people who signed in to the web portal with SSO generate for themselves.
+      properties:
+        Enabled:
+          type: boolean
+          default: true
+          description: |
+            Whether short-lived passwords are allowed. Turning this off stops all of them at once, and turning it on again doesn't bring them back.
+        MaxActive:
+          type: integer
+          minimum: 1
+          maximum: 5
+          default: 5
+          description: |
+            How many a set of credentials can have active at once. Generating one more replaces the oldest. A lower number ends nothing by itself: it applies to each set of credentials when its next password is generated.
+        TTLSeconds:
+          type: integer
+          minimum: 60
+          maximum: 604800
+          default: 3600
+          description: |
+            How long a password lasts after it's generated, in seconds, from 1 minute to 7 days. Passwords already generated keep theirs.
+    InboundRule:
+      type: object
+      title: InboundRule
+      description: |
+        A network rule that allows connections to a set of credentials from an address or range.
+
+        A connection is allowed when any enabled `allow` rule matches its protocol and source address,
+        counting your organization's rules and the credentials' rules together. Rules on credentials can
+        only add to what the organization allows. New organizations start with one organization rule that
+        allows every address; tighten it before rules on credentials make a difference.
+      required:
+        - Protocol
+        - State
+        - Action
+        - Source
+      properties:
+        Id:
+          type: string
+          description: |
+            An identifier you choose, unique within these credentials. The dashboard uses a UUID.
+          examples:
+            - 9b2e4d6f-1a3c-4e5b-8d7f-0c2a4e6b8d1f
+        Protocol:
+          type: string
+          description: |
+            The connections the rule applies to: `*` for every protocol, or `SFTP`, `FTPS` or `WEB_PORTAL`. Case-sensitive.
+          enum:
+            - '*'
+            - SFTP
+            - FTPS
+            - WEB_PORTAL
+        State:
+          type: string
+          description: Whether the rule is in effect. A `disabled` rule is kept but never matches.
+          enum:
+            - enabled
+            - disabled
+        Action:
+          type: string
+          description: What a matching connection may do. Only `allow` rules are evaluated.
+          enum:
+            - allow
+        Source:
+          type: string
+          description: |
+            An IPv4 or IPv6 address, or a CIDR range such as `203.0.113.0/24` or `2001:db8::/32`. An IPv4
+            address is four decimal numbers without leading zeros, and a prefix is a decimal number without
+            leading zeros, 0 to 32 for IPv4 and 0 to 128 for IPv6. Spaces, netmasks (`/255.255.255.0`) and
+            zones (`%eth0`) aren't accepted.
+
+            A range matches the addresses that share its prefix, so `203.0.113.7/24` is `203.0.113.0/24`, and
+            `0.0.0.0/0` and `::/0` match every address. Other than that, an IPv4 rule matches IPv4 addresses,
+            and a single IPv4 address also matches its standard IPv6 form (`::ffff:203.0.113.5`). An IPv6 rule
+            matches IPv6 addresses, and IPv4 addresses only when its whole range is IPv4 written as IPv6
+            (inside `::ffff:0:0/96`, such as `::ffff:203.0.113.0/120`).
+
+            Adding or changing a rule with any other source is refused with `400 invalid_request_body`,
+            naming the rule. A rule with such a source that was saved before sources were checked matches no
+            address; it can stay, unchanged, in a list you send.
+        Description:
+          description: A note explaining why the rule exists. Shown in the dashboard.
+          examples:
+            - Warehouse egress range
+          anyOf:
+            - type: string
+            - type: 'null'
+    OrganizationInboundRules:
+      type: array
+      title: OrganizationInboundRules
+      x-plan:
+        feature: inbound-rules
+      description: |
+        The addresses every set of credentials can connect from. By default one rule allows all of them. Credentials can have rules of their own, which allow more addresses.
+
+        The list you send replaces the current one, so send every rule you want to keep. An address that no
+        enabled rule allows, here or on the credentials, can't connect; an empty list leaves only the
+        credentials' own rules. Each rule you add or change must have a valid `Source` (see the rule's
+        `Source`), or the request is refused with `400 invalid_request_body`, naming the rule, on every plan.
+
+        On a plan without inbound rules, an otherwise valid list stays as it was and the request still succeeds.
+      maxItems: 250
+      items:
+        $ref: '#/components/schemas/InboundRule'
+    OrganizationMalwareScanning:
+      type: object
+      title: OrganizationMalwareScanning
+      description: |
+        Malware protection, which scans files as they're uploaded.
+      additionalProperties: true
+      properties:
+        Enabled:
+          type: boolean
+          default: false
+          x-plan:
+            feature: malware-scans
+          description: |
+            Whether new files are scanned. Turning it off also stops blocking the files already found to be infected, whatever `WhenInfected` says.
+        FileVisibility:
+          type: object
+          description: What happens to files that people try to open.
+          additionalProperties: true
+          properties:
+            WhenInfected:
+              type: string
+              default: hidden
+              description: |
+                Whether files found to be infected can still be opened. `hidden` blocks reading them while `Enabled` is `true`, in the storage SFTP To Go hosts for you, and a change takes a moment to apply; `visible` leaves them available.
+              enum:
+                - hidden
+                - visible
+        Filters:
+          type: object
+          description: Which files aren't scanned.
+          additionalProperties: true
+          properties:
+            ExcludeExtensions:
+              type: array
+              description: |
+                File extensions to skip, in lowercase and without the dot, such as `log`. Replaces the current list. Empty by default.
+              items:
+                type: string
+                description: A file extension.
+        Notifications:
+          type: object
+          description: Who hears about infected files.
+          properties:
+            Email:
+              type: boolean
+              default: true
+              description: Whether to send an email when an infected file is found.
+    OrganizationBranding:
+      type: object
+      title: OrganizationBranding
+      description: |
+        How your web portal looks. Custom branding is available on certain plans.
+      properties:
+        IconUrl:
+          description: |
+            Your icon's `https://` address: the portal's favicon and, unless you use a logo, its main image. `null` uses ours.
+          examples:
+            - https://www.example.com/icon.png
+          anyOf:
+            - type: string
+              format: uri
+            - type: 'null'
+        LogoUrl:
+          description: Your logo's `https://` address, or `null` for none.
+          examples:
+            - https://www.example.com/logo.png
+          anyOf:
+            - type: string
+              format: uri
+            - type: 'null'
+        UseLogoInsteadOfIcon:
+          type: boolean
+          default: false
+          description: Whether the portal shows the logo in place of the icon.
+        PrimaryColor:
+          type: string
+          default: '#3e37ff'
+          description: The main color in light mode, as a hex value.
+        DarkPrimaryColor:
+          type: string
+          default: '#6366f1'
+          description: The main color in dark mode, as a hex value.
+        BackgroundColor:
+          type: string
+          default: '#F8F9FA'
+          description: The background color in light mode, as a hex value.
+        DarkBackgroundColor:
+          type: string
+          default: '#111111'
+          description: The background color in dark mode, as a hex value.
+        CornerRadius:
+          type: string
+          enum:
+            - none
+            - small
+            - medium
+            - large
+            - full
+          default: medium
+          description: |
+            How round the corners of the portal and of its emails are, from `none` (square) to `full` (pill-shaped buttons).
+        IconWidth:
+          type: string
+          default: '32'
+          description: The icon's width, from 24 to 512 pixels, as text.
+        IconHeight:
+          type: string
+          default: '32'
+          description: The icon's height, from 24 to 512 pixels, as text.
+        LogoMaxWidth:
+          type: string
+          default: '192'
+          description: The most width the logo takes, from 24 to 1024 pixels, as text.
+        LogoMaxHeight:
+          type: string
+          default: '32'
+          description: The most height the logo takes, from 24 to 1024 pixels, as text.
+        PoweredByLink:
+          type: boolean
+          default: true
+          description: Whether the portal's footer links to SFTP To Go.
+    OrganizationBusinessProfile:
+      type: object
+      title: OrganizationBusinessProfile
+      description: |
+        The public business information your web portal shows. Send `null` to clear a field.
+      properties:
+        Name:
+          description: Your business name, up to 80 characters. When it's `null` the portal shows your organization's name.
+          examples:
+            - Acme Logistics
+          anyOf:
+            - type: string
+              maxLength: 80
+            - type: 'null'
+        Headline:
+          description: A line of text for the portal, up to 150 characters.
+          examples:
+            - Secure file exchange for our partners
+          anyOf:
+            - type: string
+              maxLength: 150
+            - type: 'null'
+        WebsiteUrl:
+          description: Your website's `https://` address.
+          examples:
+            - https://www.example.com
+          anyOf:
+            - type: string
+              format: uri
+            - type: 'null'
+        PrivacyPolicyUrl:
+          description: Your privacy policy's `https://` address.
+          examples:
+            - https://www.example.com/privacy
+          anyOf:
+            - type: string
+              format: uri
+            - type: 'null'
+        TermsOfServiceUrl:
+          description: Your terms of service's `https://` address.
+          examples:
+            - https://www.example.com/terms
+          anyOf:
+            - type: string
+              format: uri
+            - type: 'null'
+        SupportUrl:
+          description: The `https://` address people go to for help.
+          examples:
+            - https://www.example.com/support
+          anyOf:
+            - type: string
+              format: uri
+            - type: 'null'
+        SupportEmail:
+          description: The email address people write to for help.
+          examples:
+            - support@example.com
+          anyOf:
+            - type: string
+              format: email
+            - type: 'null'
+    OrganizationTeamSettings:
+      type: object
+      title: OrganizationTeamSettings
+      description: How people join your team in the dashboard.
+      additionalProperties: true
+      properties:
+        SSO:
+          type: object
+          description: Single sign-on for your team.
+          additionalProperties: true
+          properties:
+            Provisioning:
+              type: object
+              description: What happens when someone signs in with team SSO for the first time.
+              additionalProperties: true
+              properties:
+                JIT:
+                  type: boolean
+                  default: true
+                  description: |
+                    Whether they're added to your team automatically. When it's `false`, invite people before they can sign in.
+    OrganizationSettings:
+      type: object
+      title: OrganizationSettings
+      description: |
+        Your organization's settings. A setting that was never saved can be absent; its default then applies, except for the parts of a saved `PasswordPolicy`. Settings not described here can be present too: ignore them.
+      additionalProperties: true
+      properties:
+        PasswordPolicy:
+          $ref: '#/components/schemas/OrganizationPasswordPolicy'
+        SharingPolicy:
+          $ref: '#/components/schemas/OrganizationSharingPolicy'
+        Security:
+          type: object
+          description: How credentials sign in.
+          additionalProperties: true
+          properties:
+            AuthenticationMethods:
+              $ref: '#/components/schemas/OrganizationAuthenticationMethods'
+            MFA:
+              description: Multi-factor authentication for the web portal, as it's set now.
+              allOf:
+                - $ref: '#/components/schemas/OrganizationMfa'
+                - type: object
+                  properties:
+                    Protocols:
+                      type: array
+                      description: Where the second factor is asked for, always the web portal.
+                      items:
+                        type: string
+                        description: A protocol.
+                        enum:
+                          - WEB_PORTAL
+            IssuedPasswords:
+              $ref: '#/components/schemas/OrganizationIssuedPasswords'
+        Network:
+          type: object
+          description: Where credentials can connect from.
+          additionalProperties: true
+          properties:
+            InboundRules:
+              $ref: '#/components/schemas/OrganizationInboundRules'
+        MalwareScanning:
+          $ref: '#/components/schemas/OrganizationMalwareScanning'
+        Branding:
+          $ref: '#/components/schemas/OrganizationBranding'
+        BusinessProfile:
+          $ref: '#/components/schemas/OrganizationBusinessProfile'
+        Team:
+          $ref: '#/components/schemas/OrganizationTeamSettings'
+    Organization:
+      type: object
+      title: Organization
+      description: |
+        Your organization: its settings, plan, region and usage.
+      required:
+        - Id
+        - Name
+        - State
+        - Settings
+        - Plan
+        - Region
+        - CreatedAt
+        - UpdatedAt
+      properties:
+        Id:
+          type: string
+          format: uuid
+          description: The organization's identifier, as used in every path.
+        Name:
+          type: string
+          description: The organization's name.
+          examples:
+            - Acme Logistics
+        State:
+          type: string
+          description: Whether the organization is ready. While it's `creating`, some requests are refused; it usually takes a few minutes.
+          enum:
+            - creating
+            - active
+        Host:
+          description: |
+            The hostname people connect to over SFTP and FTPS: your default server's, or your default custom domain. Can be absent while the organization is `creating`.
+          examples:
+            - files.example.com
+          anyOf:
+            - type: string
+            - type: 'null'
+        Region:
+          type: object
+          title: OrganizationRegion
+          description: Where your files are stored. Chosen when the organization is created.
+          required:
+            - Id
+            - Name
+          properties:
+            Id:
+              type: string
+              description: The region's identifier.
+              examples:
+                - us-east-1
+            Name:
+              type: string
+              description: The region's name.
+              examples:
+                - Virginia, US East
+            Provider:
+              type: object
+              description: The cloud provider that hosts the region.
+              properties:
+                Id:
+                  type: string
+                  description: The provider's identifier.
+                Region:
+                  type: string
+                  description: The provider's own name for the region.
+        Plan:
+          $ref: '#/components/schemas/OrganizationPlan'
+        Partner:
+          $ref: '#/components/schemas/OrganizationBilling'
+        Settings:
+          $ref: '#/components/schemas/OrganizationSettings'
+        DefaultUserId:
+          description: The `Id` of the credentials created with the organization, which can't be deleted. `null` while the organization is being set up.
+          examples:
+            - 1c9e5a7b3d2f4860
+          anyOf:
+            - type: string
+            - type: 'null'
+        UsersCount:
+          type: integer
+          description: How many sets of credentials the organization has.
+        WebhooksCount:
+          type: integer
+          description: How many webhooks the organization has.
+        AutomationsCount:
+          type: integer
+          description: How many automations the organization has. Not returned by an update.
+        DomainsCount:
+          type: integer
+          description: How many custom domains the organization has.
+        ShareLinksCount:
+          type: integer
+          description: How many share links the organization has.
+        AuditLogsStreamingDestinationsCount:
+          type: integer
+          description: How many destinations audit logs are streamed to.
+        BandwidthBytes:
+          description: Bytes downloaded and uploaded so far this calendar month (UTC).
+          anyOf:
+            - type: integer
+            - type: 'null'
+        BandwidthBytesUpdatedAt:
+          type: integer
+          description: When `BandwidthBytes` was last measured, in Unix epoch milliseconds.
+        StorageBytes:
+          description: Bytes stored when last measured.
+          anyOf:
+            - type: integer
+            - type: 'null'
+        StorageBytesUpdatedAt:
+          type: integer
+          description: When `StorageBytes` was last measured, in Unix epoch milliseconds.
+        NumberOfObjects:
+          description: Files and folders stored when last measured.
+          anyOf:
+            - type: integer
+            - type: 'null'
+        NumberOfObjectsUpdatedAt:
+          type: integer
+          description: When `NumberOfObjects` was last measured, in Unix epoch milliseconds.
+        MalwareScansMonthlyCount:
+          type: integer
+          description: Files scanned for malware so far this calendar month (UTC).
+        MalwareScansMonthlyCountUpdatedAt:
+          type: integer
+          description: When `MalwareScansMonthlyCount` was last measured, in Unix epoch milliseconds.
+        CreatedAt:
+          type: integer
+          description: When the organization was created, in Unix epoch milliseconds.
+        UpdatedAt:
+          type: integer
+          description: When the organization last changed, in Unix epoch milliseconds. New measurements count as changes.
+    FieldError:
+      type: object
+      title: FieldError
+      description: One field that was rejected, and why.
+      required:
+        - field
+        - message
+      properties:
+        field:
+          type: string
+          description: The name of the field, as it was sent.
+          examples:
+            - HomeDirectoryDetails
+        message:
+          type: string
+          description: Why the field was rejected, written for a person.
+          examples:
+            - Unfortunately, two virtual folders can't share the same path.
+    OrganizationBrandingInput:
+      title: OrganizationBrandingInput
+      description: |
+        How your web portal looks. Give each image as an address you host it at, or upload it. Custom branding is available on certain plans.
+      allOf:
+        - $ref: '#/components/schemas/OrganizationBranding'
+        - type: object
+          properties:
+            IconBase64:
+              type: string
+              description: |
+                An icon to upload, base64-encoded: a PNG, JPEG, GIF, WebP or SVG image of up to 1 MB. Its address is returned in `IconUrl`. Don't send both.
+            LogoBase64:
+              type: string
+              description: A logo to upload, with the same rules as `IconBase64`. Its address is returned in `LogoUrl`.
+    UpdateOrganizationRequest:
+      type: object
+      title: UpdateOrganizationRequest
+      description: What to change. Anything you leave out stays as it is.
+      properties:
+        Name:
+          type: string
+          minLength: 1
+          maxLength: 80
+          description: Your organization's name.
+          examples:
+            - Acme Logistics
+        Settings:
+          type: object
+          title: OrganizationSettingsInput
+          description: The settings to change. They're merged into the current ones.
+          properties:
+            PasswordPolicy:
+              $ref: '#/components/schemas/OrganizationPasswordPolicy'
+            SharingPolicy:
+              $ref: '#/components/schemas/OrganizationSharingPolicy'
+            Security:
+              type: object
+              description: How credentials may sign in.
+              properties:
+                AuthenticationMethods:
+                  $ref: '#/components/schemas/OrganizationAuthenticationMethods'
+                MFA:
+                  $ref: '#/components/schemas/OrganizationMfa'
+                IssuedPasswords:
+                  $ref: '#/components/schemas/OrganizationIssuedPasswords'
+            Network:
+              type: object
+              description: Where credentials may connect from.
+              properties:
+                InboundRules:
+                  $ref: '#/components/schemas/OrganizationInboundRules'
+            MalwareScanning:
+              $ref: '#/components/schemas/OrganizationMalwareScanning'
+            Branding:
+              $ref: '#/components/schemas/OrganizationBrandingInput'
+            BusinessProfile:
+              $ref: '#/components/schemas/OrganizationBusinessProfile'
+            Team:
+              $ref: '#/components/schemas/OrganizationTeamSettings'
+    UsageMetrics:
+      type: object
+      title: UsageMetrics
+      description: |
+        Your organization's usage in one period. Each value is the highest one recorded in the period, and `0` when nothing was recorded.
+      required:
+        - Timestamp
+        - BandwidthBytes
+        - DownloadBytes
+        - UploadBytes
+        - FilesDownloaded
+        - FilesUploaded
+        - FilesDeleted
+        - FilesExpired
+        - StorageBytes
+        - NumberOfObjects
+        - UsersCount
+        - WebhooksCount
+        - AutomationsCount
+        - DomainsCount
+        - ShareLinksCount
+        - MalwareScansCount
+      properties:
+        Timestamp:
+          type: integer
+          description: Roughly when the period starts, in Unix epoch **milliseconds**. The filters use seconds.
+          examples:
+            - 1785542400000
+        BandwidthBytes:
+          type: integer
+          description: Bytes downloaded and uploaded since the start of the month.
+        DownloadBytes:
+          type: integer
+          description: Bytes downloaded since the start of the month.
+        UploadBytes:
+          type: integer
+          description: Bytes uploaded since the start of the month.
+        FilesDownloaded:
+          type: integer
+          description: Files downloaded since the start of the month.
+        FilesUploaded:
+          type: integer
+          description: Files uploaded since the start of the month.
+        FilesDeleted:
+          type: integer
+          description: Files deleted since the start of the month.
+        FilesExpired:
+          type: integer
+          description: Files removed by an expiration rule since the start of the month.
+        StorageBytes:
+          type: integer
+          description: Bytes stored at the time.
+        NumberOfObjects:
+          type: integer
+          description: Files and folders stored at the time.
+        UsersCount:
+          type: integer
+          description: Sets of credentials at the time.
+        WebhooksCount:
+          type: integer
+          description: Webhooks at the time.
+        AutomationsCount:
+          type: integer
+          description: Automations at the time.
+        DomainsCount:
+          type: integer
+          description: Custom domains at the time.
+        ShareLinksCount:
+          type: integer
+          description: Share links at the time.
+        MalwareScansCount:
+          type: integer
+          description: Files scanned for malware since the start of the month.
+    TeamMemberAccount:
+      type: object
+      title: TeamMemberAccount
+      description: |
+        The account of a person with access to your organization's dashboard, and their role in the organization.
+      required:
+        - Id
+        - Title
+        - State
+        - LastLogin
+        - CreatedAt
+        - UpdatedAt
+      properties:
+        Id:
+          type: string
+          description: |
+            Unique identifier of the account. The same person has the same identifier in every organization they belong to.
+          examples:
+            - 2d7f4b1e-8c3a-4e6b-a5d9-0f1c2b3a4d5e
+        Name:
+          description: |
+            The person's name. `null` or absent if they've only signed in through a marketplace add-on or single sign-on and never set one.
+          examples:
+            - Dana Example
+          anyOf:
+            - type: string
+            - type: 'null'
+        Email:
+          description: |
+            The address the person signs in with. `null` or absent if the marketplace or identity provider they signed in through didn't share one.
+          examples:
+            - dana@example.com
+          anyOf:
+            - type: string
+            - type: 'null'
+        EmailConfirmed:
+          description: |
+            Whether the address is known to be the person's: they confirmed it, or the marketplace or identity provider they signed in through vouched for it. `true` for everyone who signed in through a marketplace, even without an address. `null` or absent when their identity provider didn't say.
+          anyOf:
+            - type: boolean
+            - type: 'null'
+        Title:
+          description: |
+            The person's job title, or `null` if they haven't added one.
+          examples:
+            - IT Manager
+          anyOf:
+            - type: string
+            - type: 'null'
+        State:
+          type: string
+          description: |
+            The state of the account itself, `active` for an account in use. An invited person's account is `active` before they accept the invitation.
+          examples:
+            - active
+        Role:
+          type: string
+          description: |
+            The person's role in this organization. `owner` has full access. Absent for some members added through single sign-on in the past, who have full access too.
+          examples:
+            - owner
+        AuthenticatorsCount:
+          type: integer
+          minimum: 0
+          description: |
+            How many multi-factor authentication methods the person has set up, not counting passkeys. Absent for people who sign in through a marketplace. Also `0` when the number couldn't be read, so don't take a single `0` as proof that someone has none.
+          examples:
+            - 1
+        LastLogin:
+          description: |
+            The person's most recent sign-in to the dashboard, or `null` if they've never signed in.
+          anyOf:
+            - type: object
+              title: TeamMemberLastLogin
+              description: When the person last signed in.
+              required:
+                - CreatedAt
+              properties:
+                CreatedAt:
+                  type: integer
+                  description: When they signed in, in Unix epoch milliseconds.
+                  examples:
+                    - 1785340800000
+            - type: 'null'
+              description: The person has never signed in.
+        CreatedAt:
+          type: integer
+          description: When the account was created, in Unix epoch milliseconds. It can be earlier than the day the person joined your organization.
+          examples:
+            - 1767225600000
+        UpdatedAt:
+          type: integer
+          description: When the account last changed, in Unix epoch milliseconds.
+          examples:
+            - 1785340800000
     VirtualFolder:
       type: object
       title: VirtualFolder
@@ -4581,60 +6716,6 @@ components:
         UpdatedAt:
           type: integer
           description: When the factor last changed, in Unix epoch milliseconds.
-    InboundRule:
-      type: object
-      title: InboundRule
-      description: |
-        A network rule that allows connections to a set of credentials from an address or range.
-
-        A connection is allowed when any enabled `allow` rule matches its protocol and source address,
-        counting your organization's rules and the credentials' rules together. Rules on credentials can
-        only add to what the organization allows. New organizations start with one organization rule that
-        allows every address; tighten it before rules on credentials make a difference.
-      required:
-        - Protocol
-        - State
-        - Action
-        - Source
-      properties:
-        Id:
-          type: string
-          description: |
-            An identifier you choose, unique within these credentials. The dashboard uses a UUID.
-          examples:
-            - 9b2e4d6f-1a3c-4e5b-8d7f-0c2a4e6b8d1f
-        Protocol:
-          type: string
-          description: |
-            The connections the rule applies to: `*` for every protocol, or `SFTP`, `FTPS` or `WEB_PORTAL`. Case-sensitive.
-          enum:
-            - '*'
-            - SFTP
-            - FTPS
-            - WEB_PORTAL
-        State:
-          type: string
-          description: Whether the rule is in effect. A `disabled` rule is kept but never matches.
-          enum:
-            - enabled
-            - disabled
-        Action:
-          type: string
-          description: What a matching connection may do. Only `allow` rules are evaluated.
-          enum:
-            - allow
-        Source:
-          type: string
-          description: An IPv4 or IPv6 address, or a CIDR range such as `203.0.113.0/24`.
-          examples:
-            - 203.0.113.0/24
-        Description:
-          description: A note explaining why the rule exists. Shown in the dashboard.
-          examples:
-            - Warehouse egress range
-          anyOf:
-            - type: string
-            - type: 'null'
     CredentialsSettings:
       type: object
       title: CredentialsSettings
@@ -5022,24 +7103,6 @@ components:
         UpdatedAt:
           type: integer
           description: When the credentials were last changed, in Unix epoch milliseconds.
-    FieldError:
-      type: object
-      title: FieldError
-      description: One field that was rejected, and why.
-      required:
-        - field
-        - message
-      properties:
-        field:
-          type: string
-          description: The name of the field, as it was sent.
-          examples:
-            - HomeDirectoryDetails
-        message:
-          type: string
-          description: Why the field was rejected, written for a person.
-          examples:
-            - Unfortunately, two virtual folders can't share the same path.
     CreateCredentialsRequest:
       type: object
       title: CreateCredentialsRequest
@@ -5154,9 +7217,12 @@ components:
               x-plan:
                 feature: inbound-rules
               description: |
-                The complete list of inbound rules, up to 250. Replaces the current list.
+                The complete list of inbound rules, up to 250. Replaces the current list. Each rule you add or
+                change must have a valid `Source` (see the rule's `Source`), or the request is refused with
+                `400 invalid_request_body`, on every plan.
 
-                On a plan without inbound rules, the list is left unchanged and the request still succeeds.
+                On a plan without inbound rules, an otherwise valid list is left unchanged and the request
+                still succeeds.
               maxItems: 250
               items:
                 $ref: '#/components/schemas/InboundRule'
@@ -5625,6 +7691,15 @@ components:
             DarkBackgroundColor:
               type: string
               description: The background colour in dark mode, as a hex value.
+            CornerRadius:
+              type: string
+              enum:
+                - none
+                - small
+                - medium
+                - large
+                - full
+              description: How round the portal's corners are, from `none` to `full`.
             PoweredByLink:
               type: boolean
               description: Whether the footer shows a small link to SFTP To Go.
@@ -5855,9 +7930,9 @@ components:
           description: When the session last changed, in Unix epoch milliseconds.
     WebhookFilter:
       type: object
-      title: WebhookFilter
+      title: EventFilter
       description: |
-        Rules an event must match to be delivered. With no rules, every event of the webhook's topics is delivered.
+        Rules that narrow the events of the chosen topics. With no rules, every event of those topics matches.
       properties:
         operator:
           type: string
@@ -5870,7 +7945,7 @@ components:
           description: The rules.
           items:
             type: object
-            title: WebhookFilterRule
+            title: EventFilterRule
             description: One rule, comparing a property of the event with a value.
             properties:
               key:
@@ -6175,7 +8250,7 @@ components:
         connectionId:
           type: string
           description: |
-            For `copy-to-connection`, `move-to-connection`, `copy-from-connection` and `move-from-connection`, required. The `Id` of one of your connections, the remote servers and buckets you set up in the dashboard. A fixed value, not a variable.
+            For `copy-to-connection`, `move-to-connection`, `copy-from-connection` and `move-from-connection`, required. The `Id` of one of your connections, the remote servers and storage you set up for automations. A fixed value, not a variable.
         remotePath:
           type: string
           maxLength: 1024
@@ -6864,7 +8939,7 @@ components:
           format: uuid
           description: The organization the key belongs to.
         Name:
-          description: A label for the key. Taken from the key's first user ID when you don't give one, and `null` once you clear it.
+          description: A label for the key. When you don't give one, it's the key's first user ID or, if the key has none, `PGP key` and the last 16 characters of its fingerprint, in uppercase. `null` once you clear it.
           anyOf:
             - type: string
               maxLength: 255
@@ -6962,7 +9037,7 @@ components:
         Name:
           type: string
           maxLength: 255
-          description: A label for the key. When empty or absent, the key's first user ID is used.
+          description: A label for the key. When empty or absent, the key's first user ID is used or, if it has none, `PGP key` and the last 16 characters of its fingerprint, in uppercase.
         Passphrase:
           type: string
           description: |
@@ -7550,12 +9625,1043 @@ components:
             Twelve hours after the request, in Unix epoch **seconds**. It doesn't apply to the exported file, which stays in your storage until you delete it.
           examples:
             - 1785412800
+    DomainState:
+      type: string
+      title: DomainState
+      description: |
+        Where the domain is in its setup. Only a `verified` domain can be used as a default.
+      enum:
+        - creating
+        - pending
+        - verified
+        - timed-out
+        - failed
+      x-enumDescriptions:
+        creating: A web portal domain is being prepared. Its DNS records aren't known yet; they usually are within minutes.
+        pending: Waiting for at least one record in `ValidationOptions` to be found, or for a web portal domain to finish being set up.
+        verified: The domain was set up and its records were found. It stays so if a record is removed later, or if you change the domain's server; on a server domain, `Dns.Matches` says whether it pointed to the right server at the last check. A web portal domain that has just become `verified` can need a few more minutes before it opens.
+        timed-out: |
+          The setup wasn't finished within 72 hours. Create the records and refresh the domain. If a web portal domain stays `timed-out` with both records in place, its certificate request may have expired: delete the domain and add it again to start a new one.
+        failed: The domain couldn't be set up. Refresh it to try again. If a web portal domain still fails, delete it and add it again.
+    DomainType:
+      type: string
+      title: DomainType
+      description: |
+        What the domain is for. `server` is a hostname for SFTP and FTPS connections; `web-portal` is an address for your web portal. It can't be changed later.
+      enum:
+        - server
+        - web-portal
+    DomainValidationOption:
+      type: object
+      title: DomainValidationOption
+      description: A DNS record to create at your DNS provider, and whether it was found.
+      required:
+        - DomainName
+        - ValidationStatus
+      properties:
+        DomainName:
+          type: string
+          description: The domain the record is for.
+          examples:
+            - files.example.com
+        ValidationStatus:
+          type: string
+          description: |
+            Whether the record has been found. Once it's `SUCCESS` it stays so, even if the record is removed or `Value` changes with the domain's server.
+          enum:
+            - PENDING_VALIDATION
+            - SUCCESS
+            - FAILED
+        ResourceRecord:
+          type: object
+          description: The record to create, exactly as given. Absent for a moment while a web portal domain's certificate is being requested.
+          required:
+            - Name
+            - Type
+            - Value
+          properties:
+            Name:
+              type: string
+              description: The record's name. It can end with a dot, which some DNS providers want left out.
+              examples:
+                - files.example.com
+            Type:
+              type: string
+              description: The record's type, always `CNAME`.
+              examples:
+                - CNAME
+            Value:
+              type: string
+              description: What the record points to. It ends with a dot, which some DNS providers want left out.
+              examples:
+                - example.sftptogo.com.
+        ValidationMethod:
+          type: string
+          description: Present, as `DNS`, only on the record that proves you control a web portal domain.
+          examples:
+            - DNS
+    DomainDns:
+      type: object
+      title: DomainDns
+      description: |
+        Where a server domain's DNS pointed when it was last checked. It's information only: a mismatch doesn't change the domain's `State`.
+      required:
+        - CheckedAt
+        - CnameTarget
+        - IpAddresses
+        - Server
+        - Matches
+      properties:
+        CheckedAt:
+          type: integer
+          description: When the DNS was looked up, in Unix epoch milliseconds.
+          examples:
+            - 1786788300000
+        CnameTarget:
+          description: The hostname the domain's CNAME record names, or `null` when there is none.
+          examples:
+            - example.sftptogo.com
+          anyOf:
+            - type: string
+            - type: 'null'
+        IpAddresses:
+          type: array
+          description: The IPv4 addresses the domain resolves to. Empty when it doesn't resolve.
+          items:
+            type: string
+            description: An IPv4 address.
+          examples:
+            - - 203.0.113.10
+              - 203.0.113.11
+        Server:
+          description: The `Id` of the server those addresses belong to, or `null` when they aren't one of your servers.
+          examples:
+            - legacy
+          anyOf:
+            - type: string
+            - type: 'null'
+        Matches:
+          description: Whether the domain points to the server it should. `null` when the lookup itself failed.
+          anyOf:
+            - type: boolean
+            - type: 'null'
+    Domain:
+      type: object
+      title: Domain
+      description: |
+        A hostname of your own for SFTP and FTPS connections, or for your web portal.
+      required:
+        - Id
+        - OrganizationId
+        - Domain
+        - State
+        - Type
+        - ValidationOptions
+        - IsDefault
+        - CreatedAt
+        - UpdatedAt
+      properties:
+        Id:
+          type: string
+          description: The domain's identifier, which is the domain name in lowercase.
+          examples:
+            - files.example.com
+        OrganizationId:
+          type: string
+          format: uuid
+          description: The organization the domain belongs to.
+        Domain:
+          type: string
+          description: The domain name, in lowercase.
+          examples:
+            - files.example.com
+        State:
+          $ref: '#/components/schemas/DomainState'
+        Type:
+          $ref: '#/components/schemas/DomainType'
+        ValidationOptions:
+          description: |
+            The DNS records to create. `null`, or still missing a record, while a web portal domain is `creating`.
+
+            A server domain has one CNAME record, to its server. A web portal domain has two: one to the
+            web portal, and one that proves you control the domain so that its TLS certificate can be
+            issued. Keep all of them in place: the certificate's renewal needs its record too.
+          anyOf:
+            - type: array
+              items:
+                $ref: '#/components/schemas/DomainValidationOption'
+            - type: 'null'
+        IsDefault:
+          type: boolean
+          description: |
+            Whether this is your organization's default domain of its type.
+        Server:
+          description: |
+            The `Id` of the server a server domain points to, one of those [listed for your organization](https://sftptogo.com/docs/getting-started/organization-settings#servers). When your organization is on a server of its own, it's `null`, or absent on the answer to adding the domain. Absent on web portal domains and on the answer to a delete.
+          examples:
+            - legacy
+          anyOf:
+            - type: string
+            - type: 'null'
+        Dns:
+          $ref: '#/components/schemas/DomainDns'
+        CreatedAt:
+          type: integer
+          description: When the domain was added, in Unix epoch milliseconds.
+          examples:
+            - 1786701900000
+        UpdatedAt:
+          type: integer
+          description: When the domain last changed or was last checked, in Unix epoch milliseconds.
+          examples:
+            - 1786788300000
+    CreateDomainRequest:
+      type: object
+      title: CreateDomainRequest
+      description: The domain to add and what it's for.
+      required:
+        - Domain
+        - Type
+      properties:
+        Domain:
+          type: string
+          maxLength: 255
+          description: |
+            A fully qualified domain name you control, such as `files.example.com`. Stored in lowercase.
+
+            Leave out `https://`, wildcards, underscores and a trailing dot. Use a subdomain: DNS doesn't
+            allow the CNAME record it needs on a root domain such as `example.com`.
+          examples:
+            - files.example.com
+        Type:
+          $ref: '#/components/schemas/DomainType'
+    DefaultDomain:
+      type: object
+      title: DefaultDomain
+      description: Which domain was asked for. Retrieve the domain to see its new `IsDefault`.
+      required:
+        - Id
+        - OrganizationId
+        - Type
+      properties:
+        Id:
+          type: string
+          description: The domain's `Id`.
+          examples:
+            - files.example.com
+        OrganizationId:
+          type: string
+          format: uuid
+          description: The organization the domain is in.
+        Type:
+          $ref: '#/components/schemas/DomainType'
+    SetDomainServerRequest:
+      type: object
+      title: SetDomainServerRequest
+      description: The server the domain should point to.
+      required:
+        - Server
+      properties:
+        Server:
+          type: string
+          minLength: 1
+          description: The `Id` of one of your organization's servers, from the list of servers. Not its `ServerId`.
+          examples:
+            - 2026-12
+    ServerHostKey:
+      type: object
+      title: ServerHostKey
+      description: An SSH host key the server identifies itself with to SFTP clients.
+      required:
+        - Type
+        - Fingerprint
+      properties:
+        Type:
+          type: string
+          description: The kind of key, `RSA` or `ED25519`.
+          examples:
+            - ED25519
+        Fingerprint:
+          type: string
+          description: The key's SHA-256 fingerprint, as SFTP clients show it.
+          examples:
+            - SHA256:EXAMPLEnotARealHostKeyFingerprint0000000000
+    ServerSecurity:
+      type: object
+      title: ServerSecurity
+      description: |
+        The security policy a server runs, which fixes the algorithms it accepts. Every field is `null` for a server of your own.
+      required:
+        - Version
+        - Description
+        - PostQuantum
+      properties:
+        Version:
+          description: |
+            The policy's version, as in [Security policies](https://sftptogo.com/docs/security/security-policies).
+          examples:
+            - 2025-03
+          anyOf:
+            - type: string
+            - type: 'null'
+        Description:
+          description: A summary of the algorithms, for people to read.
+          anyOf:
+            - type: string
+            - type: 'null'
+        PostQuantum:
+          description: Whether the server offers post-quantum key exchange for SFTP. FTPS never has it.
+          anyOf:
+            - type: boolean
+            - type: 'null'
+    Server:
+      type: object
+      title: Server
+      description: |
+        A server your credentials can connect to, and that a custom server domain can point to.
+
+        `Host` is the hostname people connect to; `CnameTarget` is the one a custom domain's CNAME record
+        points to. They're usually the same. When your organization still uses an earlier hostname they can
+        be different machines, so the addresses, host keys and security are given for each: the fields that
+        start with `CnameTarget` are for custom domains, the others for `Host`.
+      required:
+        - Id
+        - ServerId
+        - CnameTargetServerId
+        - Host
+        - CnameTarget
+        - StaticIps
+        - CnameTargetStaticIps
+        - Protocols
+        - HostKeys
+        - CnameTargetHostKeys
+        - Security
+        - CnameTargetSecurity
+        - DocsUrl
+        - CnameTargetDocsUrl
+        - IsDefault
+      properties:
+        Id:
+          type: string
+          description: |
+            The server's identifier, to send as a domain's `Server`. `custom` for a server of your own.
+          examples:
+            - 2026-12
+        ServerId:
+          description: The server ID shown in the dashboard. For reference only; no operation takes it.
+          examples:
+            - s-0123456789abcdef0
+          anyOf:
+            - type: string
+            - type: 'null'
+        CnameTargetServerId:
+          description: The same, for the server behind `CnameTarget`.
+          anyOf:
+            - type: string
+            - type: 'null'
+        Host:
+          type: string
+          description: The hostname to connect to.
+          examples:
+            - example.sftptogo.com
+        CnameTarget:
+          type: string
+          description: The hostname a custom domain on this server must point to.
+          examples:
+            - example.sftptogo.com
+        StaticIps:
+          description: |
+            The addresses `Host` resolves to, to allow in your outbound firewall rules. `null` when we can't list them for your server.
+          anyOf:
+            - type: array
+              items:
+                type: string
+                description: An IPv4 address.
+            - type: 'null'
+        CnameTargetStaticIps:
+          description: The addresses `CnameTarget` resolves to.
+          anyOf:
+            - type: array
+              items:
+                type: string
+                description: An IPv4 address.
+            - type: 'null'
+        Protocols:
+          description: What the server accepts. FTPS isn't available on every server.
+          anyOf:
+            - type: array
+              items:
+                type: string
+                description: A protocol.
+                enum:
+                  - SFTP
+                  - FTPS
+            - type: 'null'
+        HostKeys:
+          description: The SSH host keys of the server behind `Host`.
+          anyOf:
+            - type: array
+              items:
+                $ref: '#/components/schemas/ServerHostKey'
+            - type: 'null'
+        CnameTargetHostKeys:
+          description: The SSH host keys of the server behind `CnameTarget`.
+          anyOf:
+            - type: array
+              items:
+                $ref: '#/components/schemas/ServerHostKey'
+            - type: 'null'
+        Security:
+          $ref: '#/components/schemas/ServerSecurity'
+        CnameTargetSecurity:
+          $ref: '#/components/schemas/ServerSecurity'
+        DocsUrl:
+          description: The page listing the algorithms the server behind `Host` accepts.
+          anyOf:
+            - type: string
+              format: uri
+            - type: 'null'
+        CnameTargetDocsUrl:
+          description: The same page for the server behind `CnameTarget`.
+          anyOf:
+            - type: string
+              format: uri
+            - type: 'null'
+        IsDefault:
+          type: boolean
+          description: Whether this is your organization's default server.
+    OrganizationServers:
+      type: object
+      title: OrganizationServers
+      description: Your organization's servers, and which one is the default.
+      required:
+        - Managed
+        - DefaultServer
+        - Host
+        - Servers
+      properties:
+        Managed:
+          type: boolean
+          description: |
+            Whether you can choose between the servers. `false` when your organization is on a server of its own, which only support can change.
+        DefaultServer:
+          type: string
+          description: The `Id` of the default server, which new server domains start on.
+          examples:
+            - legacy
+        Host:
+          description: |
+            The hostname shown on your organization and credentials: the default server's, or your default custom server domain.
+          examples:
+            - files.example.com
+          anyOf:
+            - type: string
+            - type: 'null'
+        Servers:
+          type: array
+          description: The servers. Many regions have one, others two.
+          items:
+            $ref: '#/components/schemas/Server'
+  examples:
+    Organization:
+      summary: An organization on the Scale plan
+      value:
+        Id: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+        Name: Acme Logistics
+        State: active
+        Host: files.example.com
+        Region:
+          Id: us-east-1
+          Name: Virginia, US East
+          Provider:
+            Id: amazon-web-services
+            Region: us-east-1
+        Plan:
+          Id: scale
+          Name: Scale
+          Visible: true
+          Dedicated: false
+          StorageBytesLimit: 536870912000
+          BandwidthBytesLimit: 536870912000
+          UsersLimit: 50
+          WebhooksLimit: 5
+          AutomationsLimit: 20
+          EncryptionKeysLimit: 10
+          ConnectionsLimit: 5
+          DomainsLimit: 5
+          ShareLinksLimit: 100000
+          MalwareScansLimit: 100
+          Features:
+            - inbound-rules
+            - web-portal
+            - share-links
+            - audit-logs
+          AuditLogRetentionSeconds: 2592000
+        Partner:
+          Type: stripe
+          Subscription:
+            status: active
+            trial_end: null
+            plan:
+              amount: 30000
+              currency: usd
+              interval: month
+        Settings:
+          PasswordPolicy:
+            Length: 30
+            IncludeLowercaseCharacters: true
+            IncludeUppercaseCharacters: false
+            IncludeNumbers: true
+            IncludeSymbols: false
+            CheckPwnedPasswords: true
+          SharingPolicy:
+            RequirePassword: false
+            RequireExpiration: false
+            DefaultExpirationInSeconds: 2592000
+            DefaultPermission: read-only
+            DefaultAccessLimit: 0
+          Security:
+            AuthenticationMethods:
+              - password
+              - publickey
+              - passwordless-email-otp
+            MFA:
+              Required: false
+              Factors:
+                - totp
+                - email
+              Protocols:
+                - WEB_PORTAL
+            IssuedPasswords:
+              Enabled: true
+              MaxActive: 5
+              TTLSeconds: 3600
+          Network:
+            InboundRules:
+              - Id: 9b2e4d6f-1a3c-4e5b-8d7f-0c2a4e6b8d1f
+                Protocol: '*'
+                State: enabled
+                Action: allow
+                Source: 203.0.113.0/24
+                Description: Head office
+          MalwareScanning:
+            Enabled: false
+            FileVisibility:
+              WhenInfected: hidden
+            Filters:
+              ExcludeExtensions: []
+            Notifications:
+              Email: true
+          Branding:
+            IconUrl: null
+            LogoUrl: https://www.example.com/logo.png
+            UseLogoInsteadOfIcon: true
+            PrimaryColor: '#0b5fff'
+            DarkPrimaryColor: '#6366f1'
+            BackgroundColor: '#F8F9FA'
+            DarkBackgroundColor: '#111111'
+            CornerRadius: medium
+            IconWidth: '32'
+            IconHeight: '32'
+            LogoMaxWidth: '192'
+            LogoMaxHeight: '32'
+            PoweredByLink: true
+          BusinessProfile:
+            Name: Acme Logistics
+            Headline: Secure file exchange for our partners
+            WebsiteUrl: https://www.example.com
+            PrivacyPolicyUrl: https://www.example.com/privacy
+            TermsOfServiceUrl: null
+            SupportUrl: null
+            SupportEmail: support@example.com
+          Team:
+            SSO:
+              Provisioning:
+                JIT: true
+        DefaultUserId: 1c9e5a7b3d2f4860
+        UsersCount: 12
+        WebhooksCount: 0
+        AutomationsCount: 3
+        DomainsCount: 2
+        ShareLinksCount: 8
+        AuditLogsStreamingDestinationsCount: 0
+        BandwidthBytes: 3500000000
+        BandwidthBytesUpdatedAt: 1786788300000
+        StorageBytes: 54187091200
+        StorageBytesUpdatedAt: 1786788300000
+        NumberOfObjects: 18361
+        NumberOfObjectsUpdatedAt: 1786788300000
+        MalwareScansMonthlyCount: 0
+        MalwareScansMonthlyCountUpdatedAt: 1786788300000
+        CreatedAt: 1755165900000
+        UpdatedAt: 1786788300000
+    UpdatedOrganization:
+      summary: The organization, without `AutomationsCount`
+      value:
+        Id: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+        Name: Acme Logistics
+        State: active
+        Host: files.example.com
+        Region:
+          Id: us-east-1
+          Name: Virginia, US East
+          Provider:
+            Id: amazon-web-services
+            Region: us-east-1
+        Plan:
+          Id: scale
+          Name: Scale
+          Visible: true
+          Dedicated: false
+          StorageBytesLimit: 536870912000
+          BandwidthBytesLimit: 536870912000
+          UsersLimit: 50
+          WebhooksLimit: 5
+          AutomationsLimit: 20
+          EncryptionKeysLimit: 10
+          ConnectionsLimit: 5
+          DomainsLimit: 5
+          ShareLinksLimit: 100000
+          MalwareScansLimit: 100
+          Features:
+            - inbound-rules
+            - web-portal
+            - share-links
+            - audit-logs
+          AuditLogRetentionSeconds: 2592000
+        Partner:
+          Type: stripe
+          Subscription:
+            status: active
+            trial_end: null
+            plan:
+              amount: 30000
+              currency: usd
+              interval: month
+        Settings:
+          PasswordPolicy:
+            Length: 30
+            IncludeLowercaseCharacters: true
+            IncludeUppercaseCharacters: false
+            IncludeNumbers: true
+            IncludeSymbols: false
+            CheckPwnedPasswords: true
+          SharingPolicy:
+            RequirePassword: false
+            RequireExpiration: false
+            DefaultExpirationInSeconds: 2592000
+            DefaultPermission: read-only
+            DefaultAccessLimit: 0
+          Security:
+            AuthenticationMethods:
+              - password
+              - publickey
+              - passwordless-email-otp
+            MFA:
+              Required: false
+              Factors:
+                - totp
+                - email
+              Protocols:
+                - WEB_PORTAL
+            IssuedPasswords:
+              Enabled: true
+              MaxActive: 5
+              TTLSeconds: 3600
+          Network:
+            InboundRules:
+              - Id: 9b2e4d6f-1a3c-4e5b-8d7f-0c2a4e6b8d1f
+                Protocol: '*'
+                State: enabled
+                Action: allow
+                Source: 203.0.113.0/24
+                Description: Head office
+          MalwareScanning:
+            Enabled: false
+            FileVisibility:
+              WhenInfected: hidden
+            Filters:
+              ExcludeExtensions: []
+            Notifications:
+              Email: true
+          Branding:
+            IconUrl: null
+            LogoUrl: https://www.example.com/logo.png
+            UseLogoInsteadOfIcon: true
+            PrimaryColor: '#0b5fff'
+            DarkPrimaryColor: '#6366f1'
+            BackgroundColor: '#F8F9FA'
+            DarkBackgroundColor: '#111111'
+            CornerRadius: medium
+            IconWidth: '32'
+            IconHeight: '32'
+            LogoMaxWidth: '192'
+            LogoMaxHeight: '32'
+            PoweredByLink: true
+          BusinessProfile:
+            Name: Acme Logistics
+            Headline: Secure file exchange for our partners
+            WebsiteUrl: https://www.example.com
+            PrivacyPolicyUrl: https://www.example.com/privacy
+            TermsOfServiceUrl: null
+            SupportUrl: null
+            SupportEmail: support@example.com
+          Team:
+            SSO:
+              Provisioning:
+                JIT: true
+        DefaultUserId: 1c9e5a7b3d2f4860
+        UsersCount: 12
+        WebhooksCount: 0
+        DomainsCount: 2
+        ShareLinksCount: 8
+        AuditLogsStreamingDestinationsCount: 0
+        BandwidthBytes: 3500000000
+        BandwidthBytesUpdatedAt: 1786788300000
+        StorageBytes: 54187091200
+        StorageBytesUpdatedAt: 1786788300000
+        NumberOfObjects: 18361
+        NumberOfObjectsUpdatedAt: 1786788300000
+        MalwareScansMonthlyCount: 0
+        MalwareScansMonthlyCountUpdatedAt: 1786788300000
+        CreatedAt: 1755165900000
+        UpdatedAt: 1786788300000
+    Credentials:
+      summary: Credentials that have been in use
+      value:
+        Id: 3f9a1c7e5b2d4a6f8e0c1b3d5f7a9c
+        OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+        UserName: data-warehouse-prod
+        State: active
+        Alias: Data warehouse (production)
+        Host: example.sftptogo.com
+        Permission: read-write
+        HomeDirectory: /exports/warehouse
+        ChrootDirectory: /
+        SshPublicKeysCount: 1
+        Email: data-team@example.com
+        EmailVerified: true
+        IsDefault: false
+        Settings:
+          Security:
+            MFA:
+              Required: true
+              Factors:
+                - Id: 0f6a3c2e-8b1d-4e7a-9c5f-2d4b6e8a1c3f
+                  Type: totp
+                  Description: Authenticator app
+                  CodeLength: 6
+                  IsPrimary: true
+                  Protocols:
+                    - WEB_PORTAL
+                  LastAuthAt: 1785337200000
+                  CreatedAt: 1781280000000
+                  UpdatedAt: 1785337200000
+          Network:
+            InboundRules:
+              - Id: 9b2e4d6f-1a3c-4e5b-8d7f-0c2a4e6b8d1f
+                Protocol: SFTP
+                State: enabled
+                Action: allow
+                Source: 203.0.113.0/24
+                Description: Warehouse egress range
+        LastLogin:
+          Id: 4c1e9b7a-2f0d-4f6e-9a51-7d3b2c8e1f60
+          Timestamp: 1785340800000
+          IpAddress: 203.0.113.0
+          OriginalIpAddress: 203.0.113.24
+          Geo:
+            city: Springfield
+            region: Illinois
+            country: United States
+            countryCode: US
+            loc: 39.7817,-89.6501
+          UserAgent:
+            userAgent: SSH-2.0-OpenSSH_9.6
+            ua:
+              family: Other
+              major: null
+              minor: null
+              patch: null
+            os:
+              family: Other
+              major: null
+              minor: null
+              patch: null
+              patchMinor: null
+            device:
+              family: Other
+              brand: null
+              model: null
+        LoginsCount: 412
+        ExpiresAt: null
+        CreatedAt: 1780675200000
+        UpdatedAt: 1785340800000
+        Password: example-password-not-real-000001
+        PasswordCreatedAt: '2026-07-02T09:30:00.000Z'
+        URI: sftp://data-warehouse-prod:example-password-not-real-000001@example.sftptogo.com
+        SupportedProtocols:
+          - SFTP
+          - FTPS
+          - WEB_PORTAL
+    SshPublicKey:
+      summary: An Ed25519 key
+      value:
+        Id: 5d8b2f1e-7c4a-4b9e-a3d6-1f0e2c4b6a8d
+        UserId: 3f9a1c7e5b2d4a6f8e0c1b3d5f7a9c
+        OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+        SshPublicKeyBody: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIk+IqOYOM9eZKPhcLqklb0XNFNQnPKSWAZdtFaLBuGO warehouse-loader
+        Type: ed25519
+        Curve: curve25519
+        Size: 256
+        Comment: warehouse-loader
+        Fingerprint: SHA256:QBdJI16eud0dUUJerJVIdPT9+BnoSiPriChkUqw/lSc
+        CreatedAt: 1780761600000
+        UpdatedAt: 1780761600000
+    Automation:
+      summary: Encrypt partner uploads, then notify an endpoint
+      value:
+        Id: 7e2a4c6f-9b1d-4e3a-8c5f-2a4d6b8e0c13
+        OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+        Alias: Encrypt partner uploads
+        Topics:
+          - file.created
+        Filter:
+          operator: and
+          rules:
+            - key: path
+              operator: starts-with
+              value: partners/acme/inbound/
+            - key: type
+              operator: is
+              value: file
+        Schedule: null
+        Actions:
+          - Id: 0c4f7a2e-5b8d-4e1a-9f3c-6d2b8e4a1c75
+            Type: pgp-encrypt
+            Config:
+              pgpKeyId: 3f6a8c1e-2b4d-4e7f-9a0c-5d1e3b7f9a24
+              destinationPath: /partners/acme/encrypted/
+              armor: true
+            ErrorHandling: stop
+            Order: 1
+          - Id: 5e1b3d7f-9a2c-4e6b-8d0f-3a5c7e9b1d42
+            Type: webhook-request
+            Config:
+              source: previous
+              endpointUrl: https://hooks.example.com/sftptogo
+              apiVersion: 2026-07-01.atlas
+              hasAuthorizationHeader: true
+            ErrorHandling: stop
+            Order: 2
+        State: enabled
+        ExecutionsCount: 42
+        LastExecution:
+          Id: 9b3d5f7a-2c4e-4a6b-8d0f-1e3a5c7b9d24
+          State: succeeded
+          CompletedAt: 1786788312000
+        CreatedAt: 1786701900000
+        UpdatedAt: 1786788312000
+    ScheduledAutomation:
+      summary: Create tomorrow's inbound folder every weekday evening
+      value:
+        Id: 2d6f8b0a-4c1e-4a3b-9e5d-7f9b1d3e5a68
+        OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+        Alias: Prepare tomorrow's inbound folder
+        Topics:
+          - schedule.triggered
+        Filter: null
+        Schedule:
+          Frequency: weekly
+          StartDate: '2026-12-15'
+          Time: '18:00'
+          Timezone: America/New_York
+          DaysOfWeek:
+            - MON
+            - TUE
+            - WED
+            - THU
+            - FRI
+          Ends:
+            Type: after_occurrences
+            Occurrences: 60
+          OverlapPolicy: skip
+        ScheduleOccurrencesRun: 12
+        Actions:
+          - Id: 8a0c2e4f-6b1d-4f3a-9c5e-7b9d1f3a5c80
+            Type: create-file
+            Config:
+              destinationPath: /inbound/{{$fromMillis(($number(date.epoch) + 86400) * 1000, "[Y0001]-[M01]-[D01]")}}/
+            ErrorHandling: stop
+            Order: 1
+        State: enabled
+        ExecutionsCount: 12
+        LastExecution:
+          Id: 4c6e8a0b-2d4f-4b6a-8c0e-2f4a6c8e0b17
+          State: succeeded
+          CompletedAt: 1787090401000
+        CreatedAt: 1786000000000
+        UpdatedAt: 1787090401000
+    AutomationRun:
+      summary: A run that encrypted an upload, then failed to notify an endpoint
+      value:
+        Id: 9b3d5f7a-2c4e-4a6b-8d0f-1e3a5c7b9d24
+        AutomationId: 7e2a4c6f-9b1d-4e3a-8c5f-2a4d6b8e0c13
+        OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+        State: failed
+        TriggerType: event
+        Trigger:
+          Topic: file.created
+          Path: partners/acme/inbound/orders-2026-07-30.csv
+          Region: us-east-1
+          Size: 48213
+          Actor:
+            Id: acme-partner
+            Type: User
+          Filter:
+            operator: and
+            rules:
+              - key: path
+                operator: starts-with
+                value: partners/acme/inbound/
+        Actions:
+          - Id: 0c4f7a2e-5b8d-4e1a-9f3c-6d2b8e4a1c75
+            Type: pgp-encrypt
+            ErrorHandling: stop
+            State: succeeded
+            Config:
+              pgpKeyId: 3f6a8c1e-2b4d-4e7f-9a0c-5d1e3b7f9a24
+              destinationPath: /partners/acme/encrypted/
+            PgpKeyName: Acme Partner
+            PgpKeyKeyId: f3be0c54ceffdc7a
+            Output:
+              SourcePath: partners/acme/inbound/orders-2026-07-30.csv
+              DestinationPath: partners/acme/encrypted/orders-2026-07-30.csv.pgp
+              PgpKeyId: 3f6a8c1e-2b4d-4e7f-9a0c-5d1e3b7f9a24
+              PgpKeyName: Acme Partner
+              PgpKeyKeyId: f3be0c54ceffdc7a
+            Error: null
+            StartedAt: 1786788300400
+            CompletedAt: 1786788304100
+          - Id: 5e1b3d7f-9a2c-4e6b-8d0f-3a5c7e9b1d42
+            Type: webhook-request
+            ErrorHandling: stop
+            State: failed
+            Config:
+              source: previous
+              endpointUrl: https://hooks.example.com/sftptogo
+              apiVersion: 2026-07-01.atlas
+              hasAuthorizationHeader: true
+            Request:
+              Topic: file.created
+              Data:
+                Path: /partners/acme/encrypted/orders-2026-07-30.csv.pgp
+            Output: null
+            Error: 'Webhook request failed with status 403: Forbidden'
+            StartedAt: 1786788304200
+            CompletedAt: 1786788304900
+        StartedAt: 1786788300000
+        CompletedAt: 1786788305000
+        CreatedAt: 1786788300000
+        UpdatedAt: 1786788305000
+    PgpKey:
+      summary: A partner's public key
+      value:
+        Id: 3f6a8c1e-2b4d-4e7f-9a0c-5d1e3b7f9a24
+        OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+        Name: Acme Partner
+        Fingerprint: 1cdfc9d8140862a5b89fa0d5f3be0c54ceffdc7a
+        KeyId: f3be0c54ceffdc7a
+        UserIds:
+          - Acme Partner <partner@example.com>
+        CanEncrypt: true
+        CanDecrypt: false
+        ExpiresAt: null
+        PublicKeyArmored: |
+          -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+          xjMEax/6tBYJKwYBBAHaRw8BAQdAE+VXFe7kjpMiRkJl5Adfa5KkOLBa/kpR
+          6THH6E8xYxPNIkFjbWUgUGFydG5lciA8cGFydG5lckBleGFtcGxlLmNvbT7C
+          wBMEExYKAIUFgmsf+rQDCwkHCRDzvgxUzv/cekUUAAAAAAAcACBzYWx0QG5v
+          dGF0aW9ucy5vcGVucGdwanMub3JnwGCCrwF2tJi73Mqmxgjr7OPQ/samtOLs
+          Kgg/gmLJGyIFFQoIDgwEFgACAQIZAQKbAwIeARYhBBzfydgUCGKluJ+g1fO+
+          DFTO/9x6AACytgEA/9O7TfRUrKak30eZ0tKOwCmjjBxpU1v8y2xa3h8lf48A
+          /3Sr1jKENt6p4/8EIFus6vkjRw4HMbyqqDAnJNLDs2MMzjgEax/6tBIKKwYB
+          BAGXVQEFAQEHQIfR9ZwvLas/el1+kFrePbOopnCVlPBp4c4mA88qgRt4AwEI
+          B8K+BBgWCgBwBYJrH/q0CRDzvgxUzv/cekUUAAAAAAAcACBzYWx0QG5vdGF0
+          aW9ucy5vcGVucGdwanMub3JnIxoQXiFoEtraygz6ttuJP3EaBUmam81mqFAW
+          F6zxUBoCmwwWIQQc38nYFAhipbifoNXzvgxUzv/cegAAYBcA+QF1PvSfLJjH
+          k4/PLAS4Vi6MtAODT4PdoIkIJvQTKlLfAQDQZQ1DxgfmT5HKaUcRDCGf4cTl
+          nzrlCjviluotm9jKCw==
+          =Ef2P
+          -----END PGP PUBLIC KEY BLOCK-----
+        HasPrivateKey: false
+        HasPassphrase: false
+        State: enabled
+        LastUsedAt: 1786788300000
+        LastUsedBy:
+          Id: 7e2a4c6f-9b1d-4e3a-8c5f-2a4d6b8e0c13
+          Type: Automation
+        CreatedAt: 1786701900000
+        UpdatedAt: 1786701900000
+    ServerDomain:
+      summary: A verified server domain
+      value:
+        Id: files.example.com
+        OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+        Domain: files.example.com
+        State: verified
+        Type: server
+        ValidationOptions:
+          - DomainName: files.example.com
+            ValidationStatus: SUCCESS
+            ResourceRecord:
+              Name: files.example.com
+              Type: CNAME
+              Value: example.sftptogo.com.
+        IsDefault: true
+        Server: legacy
+        Dns:
+          CheckedAt: 1786788300000
+          CnameTarget: example.sftptogo.com
+          IpAddresses:
+            - 203.0.113.10
+            - 203.0.113.11
+          Server: legacy
+          Matches: true
+        CreatedAt: 1786701900000
+        UpdatedAt: 1786788300000
+    WebPortalDomain:
+      summary: A web portal domain waiting for its DNS records
+      value:
+        Id: portal.example.com
+        OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
+        Domain: portal.example.com
+        State: pending
+        Type: web-portal
+        ValidationOptions:
+          - DomainName: portal.example.com
+            ValidationStatus: PENDING_VALIDATION
+            ResourceRecord:
+              Name: portal.example.com
+              Type: CNAME
+              Value: portal-target.example.net.
+          - DomainName: portal.example.com
+            ValidationStatus: PENDING_VALIDATION
+            ResourceRecord:
+              Name: _3f8a1c5e7b9d2f4a.portal.example.com.
+              Type: CNAME
+              Value: _9c2e4a6b8d0f1a3c.validation.example.net.
+            ValidationMethod: DNS
+        IsDefault: false
+        CreatedAt: 1786701900000
+        UpdatedAt: 1786702020000
   responses:
     CredentialsUnauthorized:
       description: |
         The request isn't authenticated.
 
-        The `Authorization` header is missing or malformed, the key is revoked, the key belongs to another organization than the one in the path, or the organization isn't active. The request is rejected before it reaches the endpoint, so the body has only `message`.
+        The `Authorization` header is missing or malformed, the key is revoked, the key belongs to another organization than the one in the path, or the organization is neither active nor still being set up. The request is rejected before it reaches the endpoint, so the body has only `message`.
       content:
         application/json:
           schema:
@@ -7574,6 +10680,19 @@ components:
             default:
               value:
                 message: Unauthorized
+    ReadInternalServerError:
+      description: |
+        Something failed on our side. Retrying is safe. If the error persists, contact support with the time of the request.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            default:
+              summary: For example, when retrieving an automation
+              value:
+                id: internal_server_error
+                message: Unable to get Automation.
     CredentialsInternalServerError:
       description: |
         Something failed on our side.
@@ -7614,6 +10733,16 @@ components:
                   Alias:
                     isInvalid: false
                     message: ''
+            inboundRuleSource:
+              summary: On an update, an inbound rule's source is not a valid address or range
+              value:
+                id: invalid_request_body
+                message: Invalid request body.
+                errors:
+                  isValid: false
+                  InboundRules:
+                    isInvalid: true
+                    message: Unfortunately, the source of inbound rule 2 ("203.0.113.0/33") must be an IPv4 or IPv6 address, or a range in CIDR notation such as 203.0.113.0/24.
             virtualFolders:
               summary: A virtual folder was rejected
               value:
@@ -7782,19 +10911,6 @@ components:
               value:
                 id: payment_required
                 message: Unfortunately, your current plan is ineligible to use Automations. To use this feature, please upgrade.
-    ReadInternalServerError:
-      description: |
-        Something failed on our side. Retrying is safe. If the error persists, contact support with the time of the request.
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
-          examples:
-            default:
-              summary: For example, when retrieving an automation
-              value:
-                id: internal_server_error
-                message: Unable to get Automation.
     AutomationBadRequest:
       description: |
         The automation can't be saved as sent. The `message` says why; when the problem is a single field, `errors` names it. Fix the request rather than retrying it.
@@ -7987,281 +11103,27 @@ components:
                   Filter:
                     isInvalid: true
                     message: A path never starts with /. Write incoming/ rather than /incoming/.
-  examples:
-    Credentials:
-      summary: Credentials that have been in use
-      value:
-        Id: 3f9a1c7e5b2d4a6f8e0c1b3d5f7a9c
-        OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
-        UserName: data-warehouse-prod
-        State: active
-        Alias: Data warehouse (production)
-        Host: example.sftptogo.com
-        Permission: read-write
-        HomeDirectory: /exports/warehouse
-        ChrootDirectory: /
-        SshPublicKeysCount: 1
-        Email: data-team@example.com
-        EmailVerified: true
-        IsDefault: false
-        Settings:
-          Security:
-            MFA:
-              Required: true
-              Factors:
-                - Id: 0f6a3c2e-8b1d-4e7a-9c5f-2d4b6e8a1c3f
-                  Type: totp
-                  Description: Authenticator app
-                  CodeLength: 6
-                  IsPrimary: true
-                  Protocols:
-                    - WEB_PORTAL
-                  LastAuthAt: 1785337200000
-                  CreatedAt: 1781280000000
-                  UpdatedAt: 1785337200000
-          Network:
-            InboundRules:
-              - Id: 9b2e4d6f-1a3c-4e5b-8d7f-0c2a4e6b8d1f
-                Protocol: SFTP
-                State: enabled
-                Action: allow
-                Source: 203.0.113.0/24
-                Description: Warehouse egress range
-        LastLogin:
-          Id: 4c1e9b7a-2f0d-4f6e-9a51-7d3b2c8e1f60
-          Timestamp: 1785340800000
-          IpAddress: 203.0.113.0
-          OriginalIpAddress: 203.0.113.24
-          Geo:
-            city: Springfield
-            region: Illinois
-            country: United States
-            countryCode: US
-            loc: 39.7817,-89.6501
-          UserAgent:
-            userAgent: SSH-2.0-OpenSSH_9.6
-            ua:
-              family: Other
-              major: null
-              minor: null
-              patch: null
-            os:
-              family: Other
-              major: null
-              minor: null
-              patch: null
-              patchMinor: null
-            device:
-              family: Other
-              brand: null
-              model: null
-        LoginsCount: 412
-        ExpiresAt: null
-        CreatedAt: 1780675200000
-        UpdatedAt: 1785340800000
-        Password: example-password-not-real-000001
-        PasswordCreatedAt: '2026-07-02T09:30:00.000Z'
-        URI: sftp://data-warehouse-prod:example-password-not-real-000001@example.sftptogo.com
-        SupportedProtocols:
-          - SFTP
-          - FTPS
-          - WEB_PORTAL
-    SshPublicKey:
-      summary: An Ed25519 key
-      value:
-        Id: 5d8b2f1e-7c4a-4b9e-a3d6-1f0e2c4b6a8d
-        UserId: 3f9a1c7e5b2d4a6f8e0c1b3d5f7a9c
-        OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
-        SshPublicKeyBody: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIk+IqOYOM9eZKPhcLqklb0XNFNQnPKSWAZdtFaLBuGO warehouse-loader
-        Type: ed25519
-        Curve: curve25519
-        Size: 256
-        Comment: warehouse-loader
-        Fingerprint: SHA256:QBdJI16eud0dUUJerJVIdPT9+BnoSiPriChkUqw/lSc
-        CreatedAt: 1780761600000
-        UpdatedAt: 1780761600000
-    Automation:
-      summary: Encrypt partner uploads, then notify an endpoint
-      value:
-        Id: 7e2a4c6f-9b1d-4e3a-8c5f-2a4d6b8e0c13
-        OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
-        Alias: Encrypt partner uploads
-        Topics:
-          - file.created
-        Filter:
-          operator: and
-          rules:
-            - key: path
-              operator: starts-with
-              value: partners/acme/inbound/
-            - key: type
-              operator: is
-              value: file
-        Schedule: null
-        Actions:
-          - Id: 0c4f7a2e-5b8d-4e1a-9f3c-6d2b8e4a1c75
-            Type: pgp-encrypt
-            Config:
-              pgpKeyId: 3f6a8c1e-2b4d-4e7f-9a0c-5d1e3b7f9a24
-              destinationPath: /partners/acme/encrypted/
-              armor: true
-            ErrorHandling: stop
-            Order: 1
-          - Id: 5e1b3d7f-9a2c-4e6b-8d0f-3a5c7e9b1d42
-            Type: webhook-request
-            Config:
-              source: previous
-              endpointUrl: https://hooks.example.com/sftptogo
-              apiVersion: 2026-07-01.atlas
-              hasAuthorizationHeader: true
-            ErrorHandling: stop
-            Order: 2
-        State: enabled
-        ExecutionsCount: 42
-        LastExecution:
-          Id: 9b3d5f7a-2c4e-4a6b-8d0f-1e3a5c7b9d24
-          State: succeeded
-          CompletedAt: 1786788312000
-        CreatedAt: 1786701900000
-        UpdatedAt: 1786788312000
-    ScheduledAutomation:
-      summary: Create tomorrow's inbound folder every weekday evening
-      value:
-        Id: 2d6f8b0a-4c1e-4a3b-9e5d-7f9b1d3e5a68
-        OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
-        Alias: Prepare tomorrow's inbound folder
-        Topics:
-          - schedule.triggered
-        Filter: null
-        Schedule:
-          Frequency: weekly
-          StartDate: '2026-12-15'
-          Time: '18:00'
-          Timezone: America/New_York
-          DaysOfWeek:
-            - MON
-            - TUE
-            - WED
-            - THU
-            - FRI
-          Ends:
-            Type: never
-          OverlapPolicy: skip
-        ScheduleOccurrencesRun: 12
-        Actions:
-          - Id: 8a0c2e4f-6b1d-4f3a-9c5e-7b9d1f3a5c80
-            Type: create-file
-            Config:
-              destinationPath: /inbound/{{$fromMillis(($number(date.epoch) + 86400) * 1000, "[Y0001]-[M01]-[D01]")}}/
-            ErrorHandling: stop
-            Order: 1
-        State: enabled
-        ExecutionsCount: 12
-        LastExecution:
-          Id: 4c6e8a0b-2d4f-4b6a-8c0e-2f4a6c8e0b17
-          State: succeeded
-          CompletedAt: 1787090401000
-        CreatedAt: 1786000000000
-        UpdatedAt: 1787090401000
-    AutomationRun:
-      summary: A run that encrypted an upload, then failed to notify an endpoint
-      value:
-        Id: 9b3d5f7a-2c4e-4a6b-8d0f-1e3a5c7b9d24
-        AutomationId: 7e2a4c6f-9b1d-4e3a-8c5f-2a4d6b8e0c13
-        OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
-        State: failed
-        TriggerType: event
-        Trigger:
-          Topic: file.created
-          Path: partners/acme/inbound/orders-2026-07-30.csv
-          Region: us-east-1
-          Size: 48213
-          Actor:
-            Id: acme-partner
-            Type: User
-          Filter:
-            operator: and
-            rules:
-              - key: path
-                operator: starts-with
-                value: partners/acme/inbound/
-        Actions:
-          - Id: 0c4f7a2e-5b8d-4e1a-9f3c-6d2b8e4a1c75
-            Type: pgp-encrypt
-            ErrorHandling: stop
-            State: succeeded
-            Config:
-              pgpKeyId: 3f6a8c1e-2b4d-4e7f-9a0c-5d1e3b7f9a24
-              destinationPath: /partners/acme/encrypted/
-            PgpKeyName: Acme Partner
-            PgpKeyKeyId: f3be0c54ceffdc7a
-            Output:
-              SourcePath: partners/acme/inbound/orders-2026-07-30.csv
-              DestinationPath: partners/acme/encrypted/orders-2026-07-30.csv.pgp
-              PgpKeyId: 3f6a8c1e-2b4d-4e7f-9a0c-5d1e3b7f9a24
-              PgpKeyName: Acme Partner
-              PgpKeyKeyId: f3be0c54ceffdc7a
-            Error: null
-            StartedAt: 1786788300400
-            CompletedAt: 1786788304100
-          - Id: 5e1b3d7f-9a2c-4e6b-8d0f-3a5c7e9b1d42
-            Type: webhook-request
-            ErrorHandling: stop
-            State: failed
-            Config:
-              source: previous
-              endpointUrl: https://hooks.example.com/sftptogo
-              apiVersion: 2026-07-01.atlas
-              hasAuthorizationHeader: true
-            Request:
-              Topic: file.created
-              Data:
-                Path: /partners/acme/encrypted/orders-2026-07-30.csv.pgp
-            Output: null
-            Error: 'Webhook request failed with status 403: Forbidden'
-            StartedAt: 1786788304200
-            CompletedAt: 1786788304900
-        StartedAt: 1786788300000
-        CompletedAt: 1786788305000
-        CreatedAt: 1786788300000
-        UpdatedAt: 1786788305000
-    PgpKey:
-      summary: A partner's public key
-      value:
-        Id: 3f6a8c1e-2b4d-4e7f-9a0c-5d1e3b7f9a24
-        OrganizationId: 6b1f0d2e-4a3c-4f8b-9e0a-2c7d5b8e1f34
-        Name: Acme Partner
-        Fingerprint: 1cdfc9d8140862a5b89fa0d5f3be0c54ceffdc7a
-        KeyId: f3be0c54ceffdc7a
-        UserIds:
-          - Acme Partner <partner@example.com>
-        CanEncrypt: true
-        CanDecrypt: false
-        ExpiresAt: null
-        PublicKeyArmored: |
-          -----BEGIN PGP PUBLIC KEY BLOCK-----
-
-          xjMEax/6tBYJKwYBBAHaRw8BAQdAE+VXFe7kjpMiRkJl5Adfa5KkOLBa/kpR
-          6THH6E8xYxPNIkFjbWUgUGFydG5lciA8cGFydG5lckBleGFtcGxlLmNvbT7C
-          wBMEExYKAIUFgmsf+rQDCwkHCRDzvgxUzv/cekUUAAAAAAAcACBzYWx0QG5v
-          dGF0aW9ucy5vcGVucGdwanMub3JnwGCCrwF2tJi73Mqmxgjr7OPQ/samtOLs
-          Kgg/gmLJGyIFFQoIDgwEFgACAQIZAQKbAwIeARYhBBzfydgUCGKluJ+g1fO+
-          DFTO/9x6AACytgEA/9O7TfRUrKak30eZ0tKOwCmjjBxpU1v8y2xa3h8lf48A
-          /3Sr1jKENt6p4/8EIFus6vkjRw4HMbyqqDAnJNLDs2MMzjgEax/6tBIKKwYB
-          BAGXVQEFAQEHQIfR9ZwvLas/el1+kFrePbOopnCVlPBp4c4mA88qgRt4AwEI
-          B8K+BBgWCgBwBYJrH/q0CRDzvgxUzv/cekUUAAAAAAAcACBzYWx0QG5vdGF0
-          aW9ucy5vcGVucGdwanMub3JnIxoQXiFoEtraygz6ttuJP3EaBUmam81mqFAW
-          F6zxUBoCmwwWIQQc38nYFAhipbifoNXzvgxUzv/cegAAYBcA+QF1PvSfLJjH
-          k4/PLAS4Vi6MtAODT4PdoIkIJvQTKlLfAQDQZQ1DxgfmT5HKaUcRDCGf4cTl
-          nzrlCjviluotm9jKCw==
-          =Ef2P
-          -----END PGP PUBLIC KEY BLOCK-----
-        HasPrivateKey: false
-        HasPassphrase: false
-        State: enabled
-        LastUsedAt: 1786788300000
-        LastUsedBy:
-          Id: 7e2a4c6f-9b1d-4e3a-8c5f-2a4d6b8e0c13
-          Type: Automation
-        CreatedAt: 1786701900000
-        UpdatedAt: 1786701900000
+    DomainNotFound:
+      description: |
+        No such domain, or it belongs to another organization. The two cases look the same.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            default:
+              value:
+                id: not_found
+                message: Domain not found.
+    DomainConflict:
+      description: |
+        The domain changed while the request was being handled, for example because it was being checked. Nothing was changed. Send the request again.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            default:
+              value:
+                id: conflict
+                message: The domain changed meanwhile. Please try again.

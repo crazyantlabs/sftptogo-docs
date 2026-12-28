@@ -23,6 +23,11 @@ const SPEC_PATH = 'static/openapi/management.yaml';
 
 const PRICING_URL = 'https://sftptogo.com/pricing';
 
+// The spec's sections (tags) not published yet. scripts/filter-api-spec.js
+// leaves them out when the bundle is copied in; `yarn test` checks the
+// committed spec has none of them.
+const UNPUBLISHED_TAGS = ['Connections'];
+
 // The hand-written pages in API_DIR, by slug.
 const HAND_WRITTEN_FILES = {
   authentication: 'authentication.mdx',
@@ -156,6 +161,7 @@ module.exports = {
   INTRODUCTION_SLUG,
   SPEC_PATH,
   PRICING_URL,
+  UNPUBLISHED_TAGS,
   HAND_WRITTEN_FILES,
   siblingLink,
   markdownCopyPath,
