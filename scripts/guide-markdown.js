@@ -14,9 +14,23 @@ const path = require('path');
 // - pageUrlOf: the public URL of the page built from a source file, or
 //   undefined when no page is.
 
-// A fenced code block, indented or not.
-const FENCE = /(^[ \t]*```[^\n]*\n[\s\S]*?^[ \t]*```[ \t]*$)/m;
+// A fenced code block, indented or not, closed by a fence of the same
+// character at least as long (or left open to the end of the page).
+const FENCE = /^[ \t]*(`{3,}|~{3,})[^\n]*\n(?:[\s\S]*?^[ \t]*\1(?:`|~)*[ \t]*(?:$|(?![\s\S]))|[\s\S]*)/gm;
 const LINK = /(!?)\[((?:[^\][]|\[[^\]]*\])*)\]\(([^)\s]+)((?:\s+"[^"]*")?)\)/g;
+// A reference-style link's definition: `[name]: ./page.md "Title"`.
+const DEFINITION = /^([ ]{0,3}\[[^\]]+\]:[ \t]*)(\S+)/gm;
+
+// Applies `convert` to the text outside fenced code blocks.
+function outsideCode(text, convert) {
+  let result = '';
+  let last = 0;
+  for (const match of text.matchAll(FENCE)) {
+    result += convert(text.slice(last, match.index)) + match[0];
+    last = match.index + match[0].length;
+  }
+  return result + convert(text.slice(last));
+}
 
 function absoluteUrl(href, { file, pageUrl, siteRoot, staticDir, pageUrlOf }) {
   if (/^[a-z][a-z0-9+.-]*:|^\/\//i.test(href)) return href;
@@ -42,18 +56,14 @@ function absoluteUrl(href, { file, pageUrl, siteRoot, staticDir, pageUrlOf }) {
 function guideMarkdown({ source, file, title, pageUrl, siteRoot, staticDir, pageUrlOf }) {
   const options = { file, pageUrl, siteRoot, staticDir, pageUrlOf };
   const body = source.replace(/^---\n[\s\S]*?\n---\n/, '');
-  const converted = body
-    .split(FENCE)
-    .map((part) => {
-      if (FENCE.test(part)) return part;
-      return part
-        .replace(/^import\s.*\sfrom\s.*$\n?/gm, '')
-        .replace(/^(#{1,6}\s.*?)\s*\{#[\w-]+\}[ \t]*$/gm, '$1')
-        .replace(LINK, (match, bang, text, href, linkTitle) => `${bang}[${text}](${absoluteUrl(href, options)}${linkTitle})`)
-        .replace(/\n{3,}/g, '\n\n');
-    })
-    .join('')
-    .trim();
+  const converted = outsideCode(body, (part) =>
+    part
+      .replace(/^import\s.*\sfrom\s.*$\n?/gm, '')
+      .replace(/^(#{1,6}\s.*?)\s*\{#[\w-]+\}[ \t]*$/gm, '$1')
+      .replace(LINK, (match, bang, text, href, linkTitle) => `${bang}[${text}](${absoluteUrl(href, options)}${linkTitle})`)
+      .replace(DEFINITION, (match, lead, href) => `${lead}${absoluteUrl(href.replace(/^<(.*)>$/, '$1'), options)}`)
+      .replace(/\n{3,}/g, '\n\n'),
+  ).trim();
   const heading = /^#\s/.test(converted) ? '' : `# ${title}\n\n`;
   return `${heading}${converted}\n\nSource: ${pageUrl}\n`;
 }

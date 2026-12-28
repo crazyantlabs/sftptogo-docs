@@ -39,6 +39,12 @@ test('relative links become absolute page URLs', () => {
   assert.match(markdown, /\[the site\]\(https:\/\/sftptogo\.com\/pricing "Pricing"\)/);
 });
 
+test('reference-style links and images become absolute too', () => {
+  const markdown = convert('See [the dashboard][dash] and ![a picture][pic].\n\n[dash]: ./dashboard.md#layout\n[pic]: /img/x.png "X"\n');
+  assert.ok(markdown.includes('[dash]: https://sftptogo.com/docs/getting-started/dashboard#layout\n'), markdown);
+  assert.ok(markdown.includes('[pic]: https://sftptogo.com/docs/img/x.png "X"'), markdown);
+});
+
 test('a link to a Markdown file that is not a guide page fails', () => {
   assert.throws(() => convert('[gone](./no-such-page.md)'), /isn't a guide page/);
 });
@@ -66,6 +72,14 @@ test('code blocks, imports in them and admonitions are kept as written', () => {
   assert.ok(markdown.includes(':::info\nOnly on [some plans](https://sftptogo.com/pricing).\n:::'));
   assert.ok(!markdown.includes('import Thing'));
   assert.ok(markdown.includes('   ```python\n   import hmac\n   [not a link](./nowhere.md)\n   ```'));
+});
+
+test('tilde and longer fences are kept as written', () => {
+  const tilde = '~~~md\n[example](./missing.md)\n```\n[still code](./missing.md)\n~~~';
+  const longer = '````md\n```\n[example](./missing.md)\n```\n````';
+  const markdown = convert(`${tilde}\n\n${longer}\n\nAfter [a page](./dashboard.md).`);
+  assert.ok(markdown.includes(tilde) && markdown.includes(longer), markdown);
+  assert.ok(markdown.includes('After [a page](https://sftptogo.com/docs/getting-started/dashboard).'));
 });
 
 // The two guides with `import` lines and tags such as `<email-address>`: all of
