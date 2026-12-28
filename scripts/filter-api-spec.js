@@ -29,10 +29,11 @@ const { SPEC_PATH, UNPUBLISHED_TAGS } = require('./api-reference');
 
 const METHODS = ['get', 'put', 'post', 'patch', 'delete', 'head', 'options', 'trace'];
 
-// Every '#/components/<type>/<name>' that a value refers to, as "<type>/<name>".
+// Every component that a value refers to, as "<type>/<name>": a reference to
+// '#/components/<type>/<name>', or to something inside it.
 function refsIn(value, found = new Set()) {
   if (typeof value === 'string') {
-    const match = value.match(/^#\/components\/([^/]+)\/([^/]+)$/);
+    const match = value.match(/^#\/components\/([^/]+)\/([^/]+)(?:\/.*)?$/);
     if (match) found.add(`${match[1]}/${match[2]}`);
   } else if (Array.isArray(value)) {
     value.forEach((item) => refsIn(item, found));
@@ -233,6 +234,14 @@ function filterSpec(text, tags = UNPUBLISHED_TAGS) {
   const result = lines.filter((_, i) => !drop.has(i)).join('\n');
 
   assert.deepStrictEqual(yaml.load(result), expected, 'The filtered text does not parse to the filtered spec.');
+
+  // Every reference left must still resolve.
+  for (const key of refsIn(expected)) {
+    const [type, name] = key.split('/');
+    if (((expected.components || {})[type] || {})[name] === undefined) {
+      throw new Error(`The filtered spec still refers to #/components/${key}, which it no longer has.`);
+    }
+  }
 
   // Nothing left may link to a removed page.
   const slugs = [

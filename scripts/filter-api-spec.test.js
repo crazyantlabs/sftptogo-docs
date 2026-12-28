@@ -88,6 +88,8 @@ components:
       properties:
         Name:
           type: string
+        Inner:
+          $ref: '#/components/schemas/Shared/properties/Inner'
     Hidden:
       type: object
       properties:
@@ -95,8 +97,15 @@ components:
           $ref: '#/components/schemas/Thing'
         Detail:
           $ref: '#/components/schemas/HiddenDetail'
+        Extra:
+          $ref: '#/components/schemas/Shared'
     HiddenDetail:
       type: string
+    Shared:
+      type: object
+      properties:
+        Inner:
+          type: string
     Error:
       type: object
       properties:
@@ -132,7 +141,7 @@ test('removes the section, what only it uses, and nothing else', () => {
   assert.deepEqual(spec.tags.map((tag) => tag.name), ['Things', 'Other']);
   assert.deepEqual(Object.keys(spec.paths), ['/things', '/mixed']);
   assert.deepEqual(Object.keys(spec.paths['/mixed']), ['get']);
-  assert.deepEqual(Object.keys(spec.components.schemas), ['Thing', 'Error']);
+  assert.deepEqual(Object.keys(spec.components.schemas), ['Thing', 'Shared', 'Error'], 'a component referred to from inside stays');
   assert.deepEqual(Object.keys(spec.components.responses), ['ThingList']);
   assert.equal(spec.components.parameters, undefined, 'a kind of component left empty goes');
   assert.ok(spec.components.securitySchemes.bearer, 'security schemes stay');
