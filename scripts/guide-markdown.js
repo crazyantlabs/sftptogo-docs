@@ -47,7 +47,7 @@ function absoluteUrl(href, { file, pageUrl, siteRoot, staticDir, pageUrlOf }) {
   if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
     const fromStatic = path.relative(staticDir, resolved);
     if (fromStatic.startsWith('..')) throw new Error(`api-markdown: ${file} uses ${href}, which isn't in static/ and so has no public URL.`);
-    return `${siteRoot}${fromStatic.split(path.sep).join('/')}${hash || ''}`;
+    return `${siteRoot}${fromStatic.split(path.sep).map(encodeURIComponent).join('/')}${hash || ''}`;
   }
   // A link to a page's URL, relative to this page's URL.
   return new URL(href, pageUrl).href;

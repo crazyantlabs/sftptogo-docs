@@ -46,6 +46,27 @@ test('reference-style links and images become absolute too', () => {
   assert.ok(markdown.includes('[pic]: https://sftptogo.com/docs/img/x.png "X"'), markdown);
 });
 
+test('a file in static/ with a space in its name gets an encoded URL', () => {
+  const site = fs.mkdtempSync(path.join(require('os').tmpdir(), 'guide-markdown-'));
+  fs.mkdirSync(path.join(site, 'static/img'), { recursive: true });
+  fs.mkdirSync(path.join(site, 'docs/guides'), { recursive: true });
+  fs.writeFileSync(path.join(site, 'static/img/my photo.png'), '');
+  try {
+    const markdown = guideMarkdown({
+      source: '[pic]: <../../static/img/my photo.png>\n',
+      file: path.join(site, 'docs/guides/page.md'),
+      title: 'Page',
+      pageUrl: `${siteRoot}guides/page`,
+      siteRoot,
+      staticDir: path.join(site, 'static'),
+      pageUrlOf: () => undefined,
+    });
+    assert.ok(markdown.includes(`[pic]: ${siteRoot}img/my%20photo.png\n`), markdown);
+  } finally {
+    fs.rmSync(site, { recursive: true, force: true });
+  }
+});
+
 test('a link to a Markdown file that is not a guide page fails', () => {
   assert.throws(() => convert('[gone](./no-such-page.md)'), /isn't a guide page/);
 });
