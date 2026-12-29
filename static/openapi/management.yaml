@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: SFTP To Go Management API
-  version: '2026-12-27'
+  version: '2026-12-28'
   summary: Manage your SFTP To Go organization's configuration.
   description: |-
     The SFTP To Go Management API lets you script what you would otherwise do in the dashboard. Each resource it covers has its own section in this reference.
@@ -111,7 +111,7 @@ tags:
       [domains](https://sftptogo.com/docs/getting-started/organization-settings#domains).
   - name: Team members
     description: |
-      People with dashboard access to your organization, and their roles. The API calls this resource `memberships`.
+      People with dashboard access to your organization, and their roles.
 paths:
   /organizations/{organizationId}:
     parameters:
@@ -162,9 +162,9 @@ paths:
         - feature: inbound-rules
           appliesTo: Settings.Network.InboundRules
         - feature: malware-scans
-          appliesTo: turning on Settings.MalwareScanning
+          appliesTo: Settings.MalwareScanning.Enabled
         - feature: credentials-sso
-          appliesTo: turning on the sso sign-in method
+          appliesTo: Settings.Security.AuthenticationMethods
       requestBody:
         required: true
         content:
@@ -405,7 +405,7 @@ paths:
       operationId: ListOrganizationAccounts
       summary: List team members' accounts
       tags:
-        - Organization
+        - Team members
       description: |
         Lists the accounts of your organization's team members, the people with access to its dashboard, with each person's role.
 
@@ -417,7 +417,7 @@ paths:
 
         These are people's names and email addresses: keep them only where you need them.
       parameters:
-        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/TeamMemberAccountsLimit'
         - $ref: '#/components/parameters/After'
         - $ref: '#/components/parameters/Before'
       responses:
@@ -5200,7 +5200,7 @@ paths:
         A new domain is never the default. A domain name can be added once only, across all organizations.
       x-plan:
         - feature: domains
-          appliesTo: web portal domains
+          appliesTo: web portal domains only
         - limit: custom domains
       requestBody:
         required: true
@@ -5891,6 +5891,19 @@ components:
       examples:
         default:
           value: 1786147200
+    TeamMemberAccountsLimit:
+      name: limit
+      in: query
+      required: false
+      description: |
+        The number of accounts per page, from 1 to 100. Values outside that range are clamped.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+      examples:
+        default:
+          value: 50
     CredentialsId:
       name: userId
       in: path
