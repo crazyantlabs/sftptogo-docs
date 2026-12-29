@@ -20,7 +20,7 @@ Each server runs one security policy, named by its date: 2025-03 or 2018-11. The
 ## Finding which server you connect to {#finding-your-server}
 
 1. In the dashboard, click **Settings** and open **Network**.
-2. In the **Servers** list, find the row with the hostname your client connects to. Your credentials show the same hostname in the **Credentials** list.
+2. In the **Servers** list, find the row with the hostname your client connects to. Your credentials show the same hostname as **Host** on the **Connection** card of their details page. Refer to [Credentials details](../getting-started/creating-and-modifying-users.md#credentials-details).
 3. Read the row's **Security policy**. It shows the server's security policy version, which links to that version's section of this page. A **Post-quantum SFTP** tag marks the servers that offer post-quantum key exchange for SFTP.
 
    ![The Servers list in the Network section of organization settings, with two servers, their server IDs, hostnames, protocols, static IPs, and security policy versions 2018-11 and 2025-03, and the 2025-03 server's row expanded to show its details, SSH host keys, and security policy summary](../../static/img/organization-settings-network-servers.png)

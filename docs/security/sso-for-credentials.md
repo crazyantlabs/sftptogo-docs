@@ -62,10 +62,10 @@ People sign in with SSO from your web portal's sign-in page. If the [portal logi
 
 To let a person sign in with SSO, generate a one-time link for their credentials and send it to them.
 
-1. Click **Credentials** in the dashboard menu.
-2. On the credentials row, open the **...** menu and select **Set up SSO**. The menu shows **Set up SSO** after **Single Sign-On (SSO)** is saved as an authentication method. While the credentials have a link that hasn't been used yet, the menu shows **Regenerate SSO link** instead.
+1. Click **Credentials** in the dashboard menu, then click the credentials' username.
+2. On the credentials details page, open the **...** menu in the header and select **Set up SSO**, or click **Set up SSO** on the **Sign-in** card. The card shows **Set up SSO** after **Single Sign-On (SSO)** is saved as an authentication method; in the menu, it is greyed out until then. While the credentials have a link that hasn't been used yet, both show **Regenerate SSO link** instead.
 
-   ![The credentials row menu with Set up SSO among Edit, Set password, Import SSH key and Deactivate](../../static/img/sso-credentials-menu-set-up.png)
+   ![The ... menu of a credentials details page, with Set up SSO among Edit ..., Set password, Import SSH key, Remove SSO (greyed out), Open web portal →, View audit logs, Deactivate and Delete](../../static/img/sso-credentials-menu-set-up.png)
 
 3. Optional: In **Expected email (optional)**, enter the person's email address at your identity provider. Only an identity with that email address can then use the link. This field belongs to the link only: it isn't filled in from the email address associated with the credentials, and it isn't saved to them.
 
@@ -84,7 +84,7 @@ The link:
 
 The person opens the link and signs in with your identity provider. That links the credentials, and nothing more: the link doesn't sign them in. They land on your web portal's sign-in page, where they sign in with **Single sign-on**. If your web portal's login page is off, they're told their credentials are linked and to ask you for the sign-in link. If the credentials are deactivated or expired, the link can't be used: the person sees "These credentials are not active." and the link stays unused. [Signing in with SSO](../how-to-connect/connect-web-portal.md#signing-in-with-sso) describes what they see.
 
-Until the person uses the link, the credentials show **Single Sign-On (SSO), link not used yet** under **Authentication methods** in their details. After that, they show **Single Sign-On (SSO)**.
+Until the person uses the link, the **Sign-in** card of the credentials details page shows **Link not used yet** next to **Single Sign-On (SSO)**, and **Single Sign-On (SSO), link not used yet** under **Authentication methods**. After that, it shows **Set up**. In the credentials list, the **SSO** column and filter show the same: **Set up**, **Link not used yet**, or **–** (**Not set up** in the filter). Refer to [The credentials list](../getting-started/dashboard.md#credentials-list).
 
 To send a new link, select **Regenerate SSO link**, then click **Regenerate link**. The new link replaces the earlier one, which stops working. A new link doesn't keep the earlier link's expected email, and nothing has to match it: enter an expected email for the new link if you want one, or leave the field empty.
 
@@ -92,8 +92,8 @@ To link the credentials to someone else after the link was used, remove SSO from
 
 ### Removing SSO from credentials {#removing-sso}
 
-1. Click **Credentials** in the dashboard menu.
-2. On the credentials row, open the **...** menu and select **Remove SSO**.
+1. Click **Credentials** in the dashboard menu, then click the credentials' username.
+2. On the credentials details page, open the **...** menu in the header and select **Remove SSO**, or click **Remove SSO** on the **Sign-in** card.
 3. Click **Yes, remove SSO**.
 
    ![The Remove SSO from these credentials dialog, noting that the credentials keep their password, and that their short-lived passwords stop working at once while open connections are not affected](../../static/img/sso-credentials-remove-dialog.png)
@@ -170,7 +170,7 @@ To make SSO the only way to sign in, turn off every other authentication method 
 - **Credentials that aren't linked** can't sign in at all, to the web portal or over SFTP and FTPS. Link them before you turn the other methods off.
 
 :::warning
-SSO only also stops credentials that scripts and integrations use, unless they are linked. A linked set of credentials can keep connecting over SFTP with an SSH key, because SSH keys of linked credentials keep working whenever **Password** and **SSH public key** are both turned off and **Single Sign-On (SSO)** is on. The credentials' details show this under their SSH keys.
+SSO only also stops credentials that scripts and integrations use, unless they are linked. A linked set of credentials can keep connecting over SFTP with an SSH key, because SSH keys of linked credentials keep working whenever **Password** and **SSH public key** are both turned off and **Single Sign-On (SSO)** is on. The **SSH keys** card of the credentials details page says so.
 :::
 
 ### Multi-factor authentication
@@ -219,7 +219,7 @@ When your organization moves to a plan without SSO for credentials, these stop b
 
 These stay until an owner removes them: each set of credentials' SSO link, and your identity provider connection. On such a plan you can't set up SSO, see its status or generate new links, but you can remove what is left:
 
-- **Remove SSO** from credentials: on the credentials row, open the **...** menu and select **Remove SSO**.
+- **Remove SSO** from credentials: on the credentials details page, open the **...** menu and select **Remove SSO**.
 - **Disable** the connection: click **Settings** in the dashboard menu, then select **Security** in the settings menu. In **Authentication methods**, a note under **Single Sign-On (SSO)** says that a connection is still set up, with a **Disable** button. [Disabling SSO for credentials](#turning-sso-off) works as on any plan. It removes every set of credentials' SSO link at once, so you don't need to remove SSO from each one first.
 
   ![Authentication methods on a plan without SSO for credentials: the Single Sign-On (SSO) method turned off with an upgrade prompt, and a note that an identity provider connection is still set up, with a Disable button](../../static/img/sso-credentials-after-downgrade.png)
@@ -232,11 +232,11 @@ If your plan includes SSO for credentials again, nothing obtained through SSO be
 
 When a person who uses linked credentials leaves, disable or delete them at your identity provider, then [remove SSO from their credentials](#removing-sso). Disabling the person at your identity provider stops new SSO sign-ins only: their short-lived passwords, and a web portal tab they have open, keep working until you remove SSO from the credentials. Removing SSO revokes their short-lived passwords at once.
 
-If nobody else uses the credentials, you can deactivate them instead: on the credentials row, open the **...** menu and select **Deactivate**. Deactivated credentials can't sign in to the web portal or connect over SFTP and FTPS, and a web portal tab that is open ends at its next action. They stay linked to the person's identity, so if you might reactivate them later, remove SSO from them first.
+If nobody else uses the credentials, you can deactivate them instead: on the credentials details page, open the **...** menu and select **Deactivate**. Deactivated credentials can't sign in to the web portal or connect over SFTP and FTPS, and a web portal tab that is open ends at its next action. They stay linked to the person's identity, so if you might reactivate them later, remove SSO from them first.
 
 If the credentials stay active, also do the following:
 
-- **Their password.** Linked credentials keep their own password. If **Password** sign-in is turned on, give the credentials a new password, so the person can't sign in with the old one: on the credentials row, open the **...** menu and select **Set password**.
+- **Their password.** Linked credentials keep their own password. If **Password** sign-in is turned on, give the credentials a new password, so the person can't sign in with the old one: on the credentials details page, click **Set password** on the **Connection** card.
 - **SSH keys.** If an admin added SSH keys to the credentials, delete them. If **SSH public key** sign-in is turned on, they keep working over SFTP after you remove SSO. Under [SSO only](#sso-only), they keep working until you remove SSO from the credentials or delete the key. Disabling the person at your identity provider doesn't stop a key.
 
 In both cases, check **share links**. Share links the person created keep working: turning SSO off and removing SSO from the credentials don't end them. To delete them, click **Share links** in the dashboard menu. Refer to [Sharing files and folders](../getting-started/sharing-files-and-folders.md).

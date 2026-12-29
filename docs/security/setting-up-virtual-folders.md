@@ -29,7 +29,7 @@ Because the credentials only ever see the paths you choose, their view of your s
 Configuring virtual folders
 -----
 
-When [creating or editing credentials](../getting-started/creating-and-modifying-users.md), choose **Use virtual folders** instead of the single home directory. For each virtual folder, set its **folder** (the name the credentials will see), its **path** (the real location in your storage) and its **permissions**. Click **Add folder** to add as many as you need.
+When [creating credentials](../getting-started/creating-and-modifying-users.md), or editing them with **Edit access** on the **Access** card of their details page, choose **Use virtual folders** instead of the single home directory. For each virtual folder, set its **folder** (the name the credentials will see), its **path** (the real location in your storage) and its **permissions**. Click **Add folder** to add as many as you need.
 
 Each virtual folder carries its own permissions, chosen when you map it, from read-only through full access. When credentials use virtual folders there is no credentials-level permission; access is defined entirely by the folders. Choosing **None** for a folder suspends access to it without removing it from the mapping, and **Full access** additionally lets the user create share links for files inside that folder.
 

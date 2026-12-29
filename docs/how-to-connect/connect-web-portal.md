@@ -13,17 +13,19 @@ The web portal is only available with certain plans. Read more about our differe
 
 The **Web portal** tab of the **Connect** dialog in the dashboard gives you the address and username for a set of credentials, and how they sign in.
 
-1. In the dashboard, click **Credentials** in the menu.
-2. On the row of the credentials you want to use, open the **...** menu and select **Connect**. Or expand the credentials and click **Connect** next to **SFTP / FTPS / Web portal Access**.
+1. In the dashboard, click **Credentials** in the menu, then click the username of the credentials you want to use.
+2. On the credentials details page, click **Connect** in the header.
 3. In the **Connect** dialog, select the **Web portal** tab. The tab appears when your plan includes the web portal and the credentials can use it.
 4. Use the **Web portal address**: copy it, show its QR code to open it on a phone, or open it in a new tab. It's your organization's portal login link, the same as **Portal login link** in **Web portal** settings.
 5. Copy the **Username**. **Signs in with** lists how these credentials sign in, as your organization allows: **Password**, a code emailed to the credentials' email address, or **Single sign-on (SSO)**.
 
-   ![The Connect dialog on its Web portal tab, with an example web portal address and its QR code, new tab and copy buttons, the username, and Signs in with listing Password and a code emailed to an example address](../../static/img/connect-dialog-web-portal.png)
+6. Optional: under **Client instructions**, click **Browser** for the sign-in steps, written for these credentials: open the address, enter the username, then sign in with each method they have (a password, an emailed code, multi-factor authentication or single sign-on). **Browser** appears while the portal's login page is on and the tab has no warning.
 
-6. Click **Done**.
+   ![The Connect dialog on its Web portal tab, with an example web portal address and its QR code, new tab and copy buttons, the username, Signs in with listing Password and a code emailed to an example address, and Client instructions with Browser open on its sign-in steps](../../static/img/connect-dialog-web-portal.png)
 
-To send the address to the person who uses the credentials, click **Copy instructions**. It copies the address, the username, how they sign in and a link to this page.
+7. Click **Done**.
+
+To send the address to the person who uses the credentials, click **Copy instructions**. It copies the address, the username, how they sign in, the **Browser** sign-in steps and a link to this page.
 
 If the tab shows an orange warning triangle, these credentials can't sign in to the web portal right now, and the tab says why:
 
@@ -41,7 +43,7 @@ Then, log in using your organization's portal login link, which **Web portal** d
 3. If MFA is enabled, use an extra factor in the authentication process.
 
 :::note
-Alternatively, use a shortcut from your SFTP To Go dashboard to connect as any user on your credentials list. Click the menu button (...) and select "Open web portal".
+Alternatively, use a shortcut from your SFTP To Go dashboard to open the web portal as any set of credentials: on the credentials details page, open the **...** menu and select **Open web portal →**.
 :::
 
 :::note
