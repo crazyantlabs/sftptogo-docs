@@ -11,9 +11,9 @@ If you don't have a private/public key pair, generate a key pair on your local m
 
 To connect using public key authentication, first add a public key to the credentials you'd like to use:
 
-1. Go to your organization credentials list (click **Credentials** in the menu).
-2. In the credentials list, expand the credentials you'd like to add a public key for.
-3. Click **Import SSH key**.
+1. Click **Credentials** in the dashboard menu.
+2. In the credentials list, click the username of the credentials you'd like to add a public key for.
+3. On the credentials details page, click **Import SSH key** on the **SSH keys** card.
 4. Paste the public key.
 5. Click **Import SSH key**.
 
@@ -23,6 +23,6 @@ Then, get your SFTP client acquainted with your private key to use it instead of
 sftp -i [/path/to/your/private-key] user@hostname
 ```
 
-To remove a public key, click the **X** (**Remove SSH key**) next to it under the credentials, then confirm.
+To remove a public key, open the **...** menu on the key's row in the **SSH keys** card, select **Delete**, then confirm.
 
 You can also force all users to use only public key authentication: open **Settings** in the dashboard menu, go to **Security**, and turn off every method under [Authentication methods](../getting-started/organization-settings#authentication-methods) except **SSH public key**.
