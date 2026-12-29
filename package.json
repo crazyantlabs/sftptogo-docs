@@ -35,7 +35,6 @@
     "sass": "^1.89.2"
   },
   "resolutions": {
-    "react-error-overlay": "^6.1.0",
     "sass-loader": "^16.0.5",
     "serialize-javascript": "^7.1.3",
     "tinypool": "^2.1.2",
