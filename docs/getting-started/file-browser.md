@@ -1,6 +1,6 @@
 ---
 sidebar_label: 'File Browser'
-title: 'File Browser (Beta)'
+title: 'File Browser'
 sidebar_position: 30
 ---
 

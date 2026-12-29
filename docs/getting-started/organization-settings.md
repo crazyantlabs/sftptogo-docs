@@ -50,6 +50,8 @@ In **Organization settings**, open **General** to change your organization's nam
 
 The **Team** section shows the **Team members** list: the accounts that have access to the organization's dashboard. Owners can invite more team members, change their roles, and view and reset their multi-factor authentication status.
 
+To list your team members from code, see [List team members' accounts](/api/list-organization-accounts) in the API reference.
+
 To invite a team member:
 
 1. In **Organization settings**, open **Team**.
@@ -219,6 +221,8 @@ Each SFTP / FTPS custom domain points to a server of its own. To change it, open
 ### Domains {#domains}
 
 Custom domains allow you to customize and brand your SFTP To Go endpoints for both SFTP / FTPS and web portal access.
+
+You can also add and manage custom domains from code: see [Custom domains](/api/custom-domains) in the API reference.
 
 To add a new custom domain:
 
