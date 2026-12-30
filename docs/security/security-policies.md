@@ -12,7 +12,8 @@ Each server runs one security policy, named by its date: 2025-03 or 2018-11. The
 | --- | --- | --- |
 | Post-quantum key exchange (ML-KEM) for SFTP | Yes | No |
 | ECDH and Diffie-Hellman key exchange for SFTP | Yes, with SHA-2 | Yes, with SHA-2 and SHA-1 |
-| SHA-1 algorithms (`ssh-rsa` signatures, `hmac-sha1`, `diffie-hellman-group14-sha1`) | Not accepted | Accepted |
+| SHA-1 for key exchange, host keys and MACs (`diffie-hellman-group14-sha1`, `ssh-rsa` host key signatures, `hmac-sha1`) | Not accepted | Accepted |
+| SHA-1 signatures from users' RSA keys (`ssh-rsa`) | Accepted | Accepted |
 | ChaCha20-Poly1305 and UMAC | Not accepted | Accepted |
 | FTPS: TLS version and cipher suites | TLS 1.2, ECDHE with RSA | TLS 1.2, ECDHE with RSA (the same suites) |
 | Post-quantum key exchange for FTPS | No: it needs TLS 1.3, which the FTPS servers don't offer | No: it needs TLS 1.3, which the FTPS servers don't offer |
@@ -39,7 +40,7 @@ On the SFTP and FTPS servers, post-quantum key exchange applies to SFTP only, on
 
 ## Security policy 2025-03 {#security-policy-2025-03}
 
-Servers with this security policy offer three ML-KEM hybrid key exchange algorithms for SFTP. Each combines ML-KEM with an elliptic curve key exchange. They accept no SHA-1 algorithm.
+Servers with this security policy offer three ML-KEM hybrid key exchange algorithms for SFTP. Each combines ML-KEM with an elliptic curve key exchange. They accept no SHA-1 algorithm for key exchange, the server's host key or message authentication. A user's RSA key can still sign in with SHA-1 (`ssh-rsa`).
 
 ### SSH algorithms for SFTP {#security-policy-2025-03-ssh}
 
